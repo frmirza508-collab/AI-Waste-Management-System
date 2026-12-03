@@ -9,6 +9,7 @@ from app.routers.dustbins import get_bin_or_404, to_out
 from app.schemas import DustbinOut, FillLevelSet, FillLevelStatus, SimulateIn, SimulateOut
 from app.services import simulator
 from app.services.system_settings import get_threshold
+from app.services.tasks import check_thresholds
 
 router = APIRouter(tags=["Fill levels"], dependencies=[Depends(require_admin)])
 
@@ -37,4 +38,5 @@ def set_fill_level(dustbin_id: int, data: FillLevelSet, db: Session = Depends(ge
     b = get_bin_or_404(db, dustbin_id)
     simulator.record_reading(db, b, data.fill_percentage, simulated=False)
     db.commit()
+    check_thresholds(db)
     return to_out(b, get_threshold(db))

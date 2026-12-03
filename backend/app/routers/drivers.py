@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.deps import require_admin
-from app.models import AccountStatus, Availability, Driver, Vehicle
+from app.models import AccountStatus, Availability, CollectionTask, Driver, Vehicle
 from app.schemas import AvailabilityUpdate, DriverCreate, DriverOut, DriverUpdate, Message
 
 router = APIRouter(prefix="/drivers", tags=["Drivers"], dependencies=[Depends(require_admin)])
@@ -81,6 +81,9 @@ def set_availability(driver_id: int, data: AvailabilityUpdate, db: Session = Dep
 @router.delete("/{driver_id}", response_model=Message)
 def delete_driver(driver_id: int, db: Session = Depends(get_db)):
     d = _get(db, driver_id)
+    if db.scalar(select(CollectionTask.id).where(CollectionTask.driver_id == d.id).limit(1)):
+        raise HTTPException(status.HTTP_409_CONFLICT,
+                            "Driver has task history; set availability to unavailable instead")
     if d.user is not None:  # keep the login row for history but block it
         d.user.status = AccountStatus.suspended
     db.delete(d)

@@ -10,7 +10,7 @@ from app.core.config import settings
 from app.core.security import hash_password
 from app.database import Base, SessionLocal, engine
 from app.models import Role, User
-from app.routers import auth, drivers, dustbins, fill_levels, users, vehicles
+from app.routers import auth, drivers, dustbins, fill_levels, notifications, tasks, users, vehicles
 from app.services import simulator
 
 log = logging.getLogger("uvicorn")
@@ -61,7 +61,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-for r in (auth, users, drivers, vehicles, dustbins, fill_levels):
+for r in (auth, users, drivers, vehicles, dustbins, fill_levels, tasks, notifications):
     app.include_router(r.router)
 
 

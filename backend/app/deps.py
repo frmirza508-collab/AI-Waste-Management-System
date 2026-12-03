@@ -37,3 +37,13 @@ def require_admin(user: User = Depends(get_current_user)) -> User:
     if user.role != Role.admin:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Admin access required")
     return user
+
+
+def get_current_driver(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Driver profile of the logged-in driver account (used by the driver app endpoints)."""
+    from app.models import Driver
+
+    driver = db.query(Driver).filter(Driver.user_id == user.id).first()
+    if user.role != Role.driver or driver is None:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Driver access required")
+    return driver

@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.deps import require_admin
-from app.models import Dustbin, DustbinStatus, FillLevelReading
+from app.models import CollectionTask, Dustbin, DustbinStatus, FillLevelReading
 from app.schemas import DustbinCreate, DustbinOut, DustbinUpdate, Message, ReadingOut
 from app.services.simulator import record_reading
 from app.services.system_settings import get_threshold
@@ -72,6 +72,8 @@ def update_dustbin(dustbin_id: int, data: DustbinUpdate, db: Session = Depends(g
 @router.delete("/{dustbin_id}", response_model=Message)
 def delete_dustbin(dustbin_id: int, db: Session = Depends(get_db)):
     b = get_bin_or_404(db, dustbin_id)
+    if db.scalar(select(CollectionTask.id).where(CollectionTask.dustbin_id == b.id).limit(1)):
+        raise HTTPException(status.HTTP_409_CONFLICT, "Dustbin has collection history; deactivate it instead")
     db.execute(delete(FillLevelReading).where(FillLevelReading.dustbin_id == b.id))
     db.delete(b)
     db.commit()

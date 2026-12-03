@@ -22,3 +22,9 @@ app/schemas.py, app/deps.py, app/services/simulator.py
 ## Later sprints
 Collection tasks -> ScenarioGenerator + CSV dataset + Random Forest -> AllocationService -> OR-Tools routes -> emergencies/reassignment/notifications -> reports.
 Note: synthetic ML results must be labelled as synthetic, not real-world validation.
+
+## Progress
+Layout: backend/ (FastAPI, run commands from here), admin-dashboard/ (React), docs/.
+Tests: `cd backend; .venv/Scripts/python -m pytest -q`
+- [x] Phase 1: auth, users, drivers, vehicles, dustbins, fill levels, main.py, tests, seed_demo
+- [x] Phase 2: CollectionTask + Alert models, auto task/alert at threshold (no duplicates), /tasks, /notifications

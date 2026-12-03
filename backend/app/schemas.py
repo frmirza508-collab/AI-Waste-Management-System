@@ -4,7 +4,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
 from app.core.security import check_password_strength
-from app.models import AccountStatus, Availability, DustbinStatus, Role
+from app.models import AccountStatus, AlertType, Availability, DustbinStatus, Role, TaskPriority, TaskStatus
 
 
 class ORM(BaseModel):
@@ -240,3 +240,72 @@ class SimulateIn(BaseModel):
 class SimulateOut(BaseModel):
     bins_updated: int
     bins_above_threshold: list[str]
+
+
+# ---------- collection tasks ----------
+
+
+class TaskCreate(BaseModel):
+    dustbin_id: int
+    priority: TaskPriority = TaskPriority.medium
+    notes: str | None = None
+
+
+class TaskAssign(BaseModel):
+    driver_id: int
+
+
+class TaskCancel(BaseModel):
+    reason: str | None = None
+
+
+class DustbinBrief(ORM):
+    id: int
+    code: str
+    location: str
+    latitude: float | None
+    longitude: float | None
+    fill_percentage: float
+
+
+class DriverBrief(ORM):
+    id: int
+    code: str | None
+    name: str
+    availability: Availability
+
+
+class TaskOut(ORM):
+    id: int
+    dustbin_id: int
+    driver_id: int | None
+    status: TaskStatus
+    priority: TaskPriority
+    fill_at_creation: float
+    auto_created: bool
+    notes: str | None
+    created_at: datetime
+    assigned_at: datetime | None
+    started_at: datetime | None
+    completed_at: datetime | None
+    cancelled_at: datetime | None
+    dustbin: DustbinBrief | None = None
+    driver: DriverBrief | None = None
+
+
+# ---------- alerts / notifications ----------
+class AlertOut(ORM):
+    id: int
+    type: AlertType
+    severity: str
+    title: str
+    message: str
+    dustbin_id: int | None
+    task_id: int | None
+    driver_id: int | None
+    is_read: bool
+    created_at: datetime
+
+
+class UnreadCount(BaseModel):
+    unread: int

@@ -28,4 +28,6 @@ def tick(db: Session, hours: float = 1.0, rng: random.Random | None = None) -> t
         if b.fill_percentage >= threshold:
             above.append(b.code)
     db.commit()
+    from app.services.tasks import check_thresholds  # avoid import cycle
+    check_thresholds(db)  # alerts + pending tasks for full bins
     return len(bins), above

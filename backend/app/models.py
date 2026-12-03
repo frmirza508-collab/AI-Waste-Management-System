@@ -133,3 +133,65 @@ class PasswordResetToken(Base):
     token_hash: Mapped[str] = mapped_column(String(64), unique=True)
     expires_at: Mapped[datetime] = mapped_column(DateTime)
     used: Mapped[bool] = mapped_column(Boolean, default=False)
+
+
+# ---------- Phase 2: collection tasks and alerts ----------
+class TaskStatus(str, enum.Enum):
+    pending = "pending"          # created, no driver yet
+    assigned = "assigned"        # admin confirmed a driver
+    in_progress = "in_progress"  # driver started
+    completed = "completed"
+    cancelled = "cancelled"
+
+
+OPEN_TASK_STATUSES = (TaskStatus.pending, TaskStatus.assigned, TaskStatus.in_progress)
+
+
+class TaskPriority(str, enum.Enum):
+    low = "low"
+    medium = "medium"
+    high = "high"
+
+
+class CollectionTask(Base):
+    __tablename__ = "collection_tasks"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    dustbin_id: Mapped[int] = mapped_column(ForeignKey("dustbins.id"), index=True)
+    driver_id: Mapped[int | None] = mapped_column(ForeignKey("drivers.id"), index=True)
+    status: Mapped[TaskStatus] = mapped_column(_enum(TaskStatus), default=TaskStatus.pending)
+    priority: Mapped[TaskPriority] = mapped_column(_enum(TaskPriority), default=TaskPriority.medium)
+    fill_at_creation: Mapped[float] = mapped_column(Float, default=0)
+    auto_created: Mapped[bool] = mapped_column(Boolean, default=True)
+    notes: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    assigned_at: Mapped[datetime | None] = mapped_column(DateTime)
+    started_at: Mapped[datetime | None] = mapped_column(DateTime)
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime)
+    cancelled_at: Mapped[datetime | None] = mapped_column(DateTime)
+
+    dustbin: Mapped[Dustbin] = relationship()
+    driver: Mapped[Driver | None] = relationship()
+
+
+class AlertType(str, enum.Enum):
+    threshold = "threshold"
+    emergency = "emergency"
+    reassignment = "reassignment"
+    system = "system"
+
+
+class Alert(Base):
+    """Notification shown to the admin (threshold reached, emergency, reassignment...)."""
+    __tablename__ = "alerts"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    type: Mapped[AlertType] = mapped_column(_enum(AlertType))
+    severity: Mapped[str] = mapped_column(String(20), default="info")  # info / warning / critical
+    title: Mapped[str] = mapped_column(String(150))
+    message: Mapped[str] = mapped_column(Text)
+    dustbin_id: Mapped[int | None] = mapped_column(ForeignKey("dustbins.id"))
+    task_id: Mapped[int | None] = mapped_column(ForeignKey("collection_tasks.id"))
+    driver_id: Mapped[int | None] = mapped_column(ForeignKey("drivers.id"))
+    is_read: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
