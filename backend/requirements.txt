@@ -8,3 +8,9 @@ pyjwt>=2.8
 bcrypt>=4.1
 pytest>=8.0
 httpx>=0.27
+# ML (driver allocation) and routing
+pandas>=2.2
+numpy>=1.26
+scikit-learn>=1.4
+joblib>=1.3
+ortools>=9.10

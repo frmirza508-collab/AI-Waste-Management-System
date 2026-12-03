@@ -9,12 +9,13 @@ class Settings(BaseSettings):
     algorithm: str = "HS256"
     access_token_expire_minutes: int = 60
     reset_token_expire_minutes: int = 15
+    bcrypt_rounds: int = 12  # tests use a lower value to run faster
 
     first_admin_email: str = "admin@example.com"
     first_admin_password: str = "Admin@12345"
     first_admin_name: str = "System Admin"
 
-    # dustbin simulation
+    # dustbin simulation (these are the defaults; the admin can change them in SystemSettings)
     fill_threshold: float = 80.0
     simulator_autorun: bool = False
     simulator_interval_seconds: int = 60
@@ -22,6 +23,21 @@ class Settings(BaseSettings):
 
     # only for development/tests: return the reset token in the API response
     dev_return_reset_token: bool = False
+
+    # CORS origins for the React dashboard (comma separated)
+    cors_origins: str = "http://localhost:5173,http://localhost:3000"
+
+    # depot (start/end point of routes) - default is Lahore city centre
+    depot_latitude: float = 31.5204
+    depot_longitude: float = 74.3587
+
+    # optional Google Maps key; when empty, haversine distances are used
+    google_maps_api_key: str = ""
+
+    # ML model files (relative to the backend folder)
+    ml_dataset_path: str = "ml/data/allocation_dataset.csv"
+    ml_model_path: str = "ml/artifacts/driver_allocation_rf.joblib"
+    ml_metrics_path: str = "ml/artifacts/metrics.json"
 
 
 settings = Settings()

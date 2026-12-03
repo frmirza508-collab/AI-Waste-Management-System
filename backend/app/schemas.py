@@ -43,6 +43,11 @@ class ForgotPasswordIn(BaseModel):
     email: EmailStr
 
 
+class ForgotPasswordOut(BaseModel):
+    message: str
+    reset_token: str | None = None  # only filled when DEV_RETURN_RESET_TOKEN=true
+
+
 class ResetPasswordIn(BaseModel):
     token: str
     new_password: str
@@ -87,6 +92,15 @@ class DriverAccountCreate(BaseModel):
         return check_password_strength(v)
 
 
+class AdminPasswordReset(BaseModel):
+    new_password: str
+
+    @field_validator("new_password")
+    @classmethod
+    def strong(cls, v):
+        return check_password_strength(v)
+
+
 class StatusUpdate(BaseModel):
     status: AccountStatus
 
@@ -126,6 +140,8 @@ class DriverCreate(BaseModel):
     license_no: str | None = None
     joining_date: date | None = None
     vehicle_id: int | None = None
+    last_latitude: float | None = Field(default=None, ge=-90, le=90)
+    last_longitude: float | None = Field(default=None, ge=-180, le=180)
 
 
 class DriverUpdate(BaseModel):
@@ -134,6 +150,8 @@ class DriverUpdate(BaseModel):
     license_no: str | None = None
     joining_date: date | None = None
     vehicle_id: int | None = None
+    last_latitude: float | None = Field(default=None, ge=-90, le=90)
+    last_longitude: float | None = Field(default=None, ge=-180, le=180)
 
 
 class AvailabilityUpdate(BaseModel):
@@ -150,8 +168,11 @@ class DriverOut(ORM):
     availability: Availability
     completion_rate: float
     current_workload: int
+    last_latitude: float | None
+    last_longitude: float | None
     vehicle_id: int | None
     user_id: int | None
+    vehicle: VehicleOut | None = None
 
 
 # ---------- dustbins ----------
@@ -187,6 +208,7 @@ class DustbinOut(ORM):
     fill_percentage: float
     accumulation_rate: float
     created_at: datetime
+    needs_collection: bool = False  # filled in by the router using the current threshold
 
 
 class FillLevelSet(BaseModel):
