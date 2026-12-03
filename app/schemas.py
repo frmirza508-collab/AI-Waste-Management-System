@@ -1,0 +1,220 @@
+from datetime import date, datetime
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
+
+from app.core.security import check_password_strength
+from app.models import AccountStatus, Availability, DustbinStatus, Role
+
+
+class ORM(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+
+class Message(BaseModel):
+    message: str
+
+
+# ---------- auth ----------
+class LoginIn(BaseModel):
+    email: EmailStr
+    password: str
+    interface: Literal["admin", "driver"] = "admin"  # admin dashboard or driver app
+
+
+class TokenOut(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+    role: Role
+    name: str
+
+
+class ChangePasswordIn(BaseModel):
+    current_password: str
+    new_password: str
+
+    @field_validator("new_password")
+    @classmethod
+    def strong(cls, v):
+        return check_password_strength(v)
+
+
+class ForgotPasswordIn(BaseModel):
+    email: EmailStr
+
+
+class ResetPasswordIn(BaseModel):
+    token: str
+    new_password: str
+
+    @field_validator("new_password")
+    @classmethod
+    def strong(cls, v):
+        return check_password_strength(v)
+
+
+# ---------- users ----------
+class UserOut(ORM):
+    id: int
+    name: str
+    email: str
+    phone: str | None
+    role: Role
+    status: AccountStatus
+    created_at: datetime
+
+
+class AdminCreate(BaseModel):
+    name: str = Field(min_length=2, max_length=100)
+    email: EmailStr
+    phone: str | None = None
+    password: str
+
+    @field_validator("password")
+    @classmethod
+    def strong(cls, v):
+        return check_password_strength(v)
+
+
+class DriverAccountCreate(BaseModel):
+    driver_id: int  # id of an existing driver profile
+    email: EmailStr
+    password: str
+
+    @field_validator("password")
+    @classmethod
+    def strong(cls, v):
+        return check_password_strength(v)
+
+
+class StatusUpdate(BaseModel):
+    status: AccountStatus
+
+
+class ProfileUpdate(BaseModel):
+    name: str | None = Field(default=None, min_length=2, max_length=100)
+    email: EmailStr | None = None
+    phone: str | None = None
+
+
+# ---------- vehicles ----------
+class VehicleCreate(BaseModel):
+    plate_number: str = Field(min_length=3, max_length=30)
+    vehicle_type: str = "Truck"
+    capacity_kg: float = Field(default=1000, gt=0)
+
+
+class VehicleUpdate(BaseModel):
+    plate_number: str | None = None
+    vehicle_type: str | None = None
+    capacity_kg: float | None = Field(default=None, gt=0)
+    status: str | None = None
+
+
+class VehicleOut(ORM):
+    id: int
+    plate_number: str
+    vehicle_type: str
+    capacity_kg: float
+    status: str
+
+
+# ---------- drivers ----------
+class DriverCreate(BaseModel):
+    name: str = Field(min_length=2, max_length=100)
+    phone: str | None = None
+    license_no: str | None = None
+    joining_date: date | None = None
+    vehicle_id: int | None = None
+
+
+class DriverUpdate(BaseModel):
+    name: str | None = Field(default=None, min_length=2, max_length=100)
+    phone: str | None = None
+    license_no: str | None = None
+    joining_date: date | None = None
+    vehicle_id: int | None = None
+
+
+class AvailabilityUpdate(BaseModel):
+    availability: Availability
+
+
+class DriverOut(ORM):
+    id: int
+    code: str | None
+    name: str
+    phone: str | None
+    license_no: str | None
+    joining_date: date | None
+    availability: Availability
+    completion_rate: float
+    current_workload: int
+    vehicle_id: int | None
+    user_id: int | None
+
+
+# ---------- dustbins ----------
+class DustbinCreate(BaseModel):
+    code: str = Field(min_length=2, max_length=30)
+    location: str = Field(min_length=2, max_length=200)
+    latitude: float | None = Field(default=None, ge=-90, le=90)
+    longitude: float | None = Field(default=None, ge=-180, le=180)
+    capacity_litres: float = Field(default=120, gt=0)
+    waste_type: str = "General waste"
+    accumulation_rate: float = Field(default=2.0, ge=0, le=100)
+    fill_percentage: float = Field(default=0, ge=0, le=100)
+
+
+class DustbinUpdate(BaseModel):
+    location: str | None = Field(default=None, min_length=2, max_length=200)
+    latitude: float | None = Field(default=None, ge=-90, le=90)
+    longitude: float | None = Field(default=None, ge=-180, le=180)
+    capacity_litres: float | None = Field(default=None, gt=0)
+    waste_type: str | None = None
+    accumulation_rate: float | None = Field(default=None, ge=0, le=100)
+
+
+class DustbinOut(ORM):
+    id: int
+    code: str
+    location: str
+    latitude: float | None
+    longitude: float | None
+    capacity_litres: float
+    waste_type: str
+    status: DustbinStatus
+    fill_percentage: float
+    accumulation_rate: float
+    created_at: datetime
+
+
+class FillLevelSet(BaseModel):
+    fill_percentage: float = Field(ge=0, le=100)
+
+
+class ReadingOut(ORM):
+    id: int
+    dustbin_id: int
+    fill_percentage: float
+    is_simulated: bool
+    recorded_at: datetime
+
+
+class FillLevelStatus(BaseModel):
+    dustbin_id: int
+    code: str
+    location: str
+    fill_percentage: float
+    is_simulated: bool = True
+    needs_collection: bool
+    last_reading_at: datetime | None
+
+
+class SimulateIn(BaseModel):
+    hours: float = Field(default=1.0, gt=0, le=72)
+
+
+class SimulateOut(BaseModel):
+    bins_updated: int
+    bins_above_threshold: list[str]

@@ -1,0 +1,24 @@
+# Waste Management Backend (FYP) - instructions for Claude Code
+
+Stack: FastAPI, SQLAlchemy 2.0, PostgreSQL (SQLite for tests), JWT auth, pytest.
+Later: scikit-learn Random Forest (driver allocation), Google OR-Tools (routing), simulated fill levels (no IoT).
+
+## Already written
+app/core/config.py, app/core/security.py, app/database.py, app/models.py,
+app/schemas.py, app/deps.py, app/services/simulator.py
+
+## TODO (Sprint 1) - do in this order
+1. app/routers/auth.py
+   - POST /auth/login {email,password,interface:admin|driver}; check order: invalid credentials -> 401, suspended -> 403 "Account suspended", role/interface mismatch -> 403 "Access denied", else token.
+   - POST /auth/logout (revoke jti), GET /auth/me, POST /auth/change-password, POST /auth/forgot-password (generic reply; return token only if settings.dev_return_reset_token), POST /auth/reset-password.
+2. app/routers/users.py (admin only): POST /users/admins, POST /users/drivers (link driver profile), GET /users, PATCH /users/{id}/status (cannot suspend self), GET/PATCH /users/me.
+3. app/routers/drivers.py, vehicles.py: CRUD, availability, search, driver code DRV-%03d.
+4. app/routers/dustbins.py: CRUD, activate/deactivate, readings.
+5. app/routers/fill_levels.py: GET /fill-levels/latest (needs_collection when fill >= FILL_THRESHOLD), POST /fill-levels/simulate, PUT /dustbins/{id}/fill-level.
+6. app/main.py: lifespan with create_all, seed first admin from .env, optional simulator loop, CORS for localhost:5173 and 3000, include routers.
+7. tests/ with in-memory SQLite (StaticPool) overriding get_db: login rules, dustbin CRUD, drivers, simulator.
+8. scripts/seed_demo.py
+
+## Later sprints
+Collection tasks -> ScenarioGenerator + CSV dataset + Random Forest -> AllocationService -> OR-Tools routes -> emergencies/reassignment/notifications -> reports.
+Note: synthetic ML results must be labelled as synthetic, not real-world validation.
