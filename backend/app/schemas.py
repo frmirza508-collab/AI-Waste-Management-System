@@ -428,3 +428,79 @@ class EmergencySuggestionsOut(BaseModel):
 class ReassignIn(BaseModel):
     to_driver_id: int
     task_ids: list[int] | None = None  # default: all open tasks of the reporting driver
+
+
+# ---------- system settings ----------
+class SystemSettingsOut(ORM):
+    fill_threshold: float
+    simulator_enabled: bool
+    simulator_hours_per_tick: float
+    simulator_interval_seconds: int
+    depot_latitude: float
+    depot_longitude: float
+    updated_at: datetime
+
+
+class SystemSettingsUpdate(BaseModel):
+    fill_threshold: float | None = Field(default=None, ge=10, le=100)
+    simulator_enabled: bool | None = None
+    simulator_hours_per_tick: float | None = Field(default=None, gt=0, le=24)
+    simulator_interval_seconds: int | None = Field(default=None, ge=5, le=3600)
+    depot_latitude: float | None = Field(default=None, ge=-90, le=90)
+    depot_longitude: float | None = Field(default=None, ge=-180, le=180)
+
+
+# ---------- reports ----------
+class SummaryOut(BaseModel):
+    total_dustbins: int
+    active_dustbins: int
+    full_dustbins: int
+    average_fill: float
+    fill_threshold: float
+    total_drivers: int
+    available_drivers: int
+    busy_drivers: int
+    unavailable_drivers: int
+    total_vehicles: int
+    tasks_by_status: dict[str, int]
+    open_emergencies: int
+    unread_notifications: int
+
+
+class DayCount(BaseModel):
+    date: str
+    created: int = 0
+    completed: int = 0
+    cancelled: int = 0
+
+
+class CollectionHistoryOut(BaseModel):
+    days: list[DayCount]
+    recent_completed: list[TaskOut]
+
+
+class DriverPerformance(BaseModel):
+    driver_id: int
+    code: str | None
+    name: str
+    availability: str
+    completed: int
+    open: int
+    cancelled: int
+    reassigned_away: int
+    emergencies: int
+    completion_rate: float
+    avg_completion_minutes: float | None
+
+
+class EmergencyStatsOut(BaseModel):
+    total: int
+    open: int
+    resolved: int
+    by_type: dict[str, int]
+    by_day: list[dict]
+
+
+class FillBucket(BaseModel):
+    range: str
+    count: int

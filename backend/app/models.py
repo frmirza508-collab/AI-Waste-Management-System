@@ -274,3 +274,18 @@ class TaskReassignment(Base):
     reason: Mapped[str] = mapped_column(String(200))
     confirmed_by: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
+# ---------- Phase 6: settings the admin can change ----------
+class SystemSetting(Base):
+    """Single row (id = 1). Defaults come from .env the first time."""
+    __tablename__ = "system_settings"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    fill_threshold: Mapped[float] = mapped_column(Float)
+    simulator_enabled: Mapped[bool] = mapped_column(Boolean)
+    simulator_hours_per_tick: Mapped[float] = mapped_column(Float)
+    simulator_interval_seconds: Mapped[int] = mapped_column(Integer)
+    depot_latitude: Mapped[float] = mapped_column(Float)
+    depot_longitude: Mapped[float] = mapped_column(Float)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)

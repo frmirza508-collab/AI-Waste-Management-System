@@ -10,9 +10,10 @@ from app.core.config import settings
 from app.core.security import hash_password
 from app.database import Base, SessionLocal, engine
 from app.models import Role, User
-from app.routers import (allocation, auth, drivers, dustbins, emergencies, fill_levels, notifications, routes,
-                         tasks, users, vehicles)
+from app.routers import (allocation, auth, drivers, dustbins, emergencies, fill_levels, notifications, reports,
+                         routes, system_settings, tasks, users, vehicles)
 from app.services import simulator
+from app.services.system_settings import get_settings_row
 
 log = logging.getLogger("uvicorn")
 
@@ -27,17 +28,25 @@ def seed_first_admin():
             log.info("Seeded first admin %s", settings.first_admin_email)
 
 
-def simulator_step():
+def simulator_step() -> int:
+    """One background tick if the admin has the simulator switched on. Returns seconds to wait."""
     with SessionLocal() as db:
-        count, above = simulator.tick(db, settings.simulator_hours_per_tick)
-        log.info("Simulator tick: %d bins updated, %d above threshold", count, len(above))
+        cfg = get_settings_row(db)
+        interval, enabled, hours = cfg.simulator_interval_seconds, cfg.simulator_enabled, cfg.simulator_hours_per_tick
+        db.commit()
+        if enabled:
+            count, above = simulator.tick(db, hours)
+            log.info("Simulator tick: %d bins updated, %d above threshold", count, len(above))
+    return interval
 
 
 async def simulator_loop():
+    """Runs for the whole app lifetime; the on/off switch and speed live in System Settings."""
+    interval = settings.simulator_interval_seconds
     while True:
-        await asyncio.sleep(settings.simulator_interval_seconds)
+        await asyncio.sleep(interval)
         try:
-            await asyncio.to_thread(simulator_step)
+            interval = await asyncio.to_thread(simulator_step)
         except Exception:  # keep the loop alive if one tick fails
             log.exception("Simulator tick failed")
 
@@ -46,10 +55,12 @@ async def simulator_loop():
 async def lifespan(app: FastAPI):
     Base.metadata.create_all(bind=engine)
     seed_first_admin()
-    task = asyncio.create_task(simulator_loop()) if settings.simulator_autorun else None
+    with SessionLocal() as db:  # make sure the settings row exists (defaults from .env)
+        get_settings_row(db)
+        db.commit()
+    task = asyncio.create_task(simulator_loop())
     yield
-    if task:
-        task.cancel()
+    task.cancel()
 
 
 app = FastAPI(title="AI-Based Zero Touched Waste Management API", version="1.0.0", lifespan=lifespan)
@@ -63,7 +74,7 @@ app.add_middleware(
 )
 
 for r in (auth, users, drivers, vehicles, dustbins, fill_levels, tasks, notifications, allocation, routes,
-          emergencies):
+          emergencies, reports, system_settings):
     app.include_router(r.router)
 
 

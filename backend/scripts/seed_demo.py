@@ -2,14 +2,15 @@
     .venv/Scripts/python -m scripts.seed_demo
 Safe to run twice: existing records (same code/email/plate) are skipped."""
 import random
-from datetime import date
+from datetime import date, timedelta
 
 from sqlalchemy import select
 
 from app.core.security import hash_password
 from app.database import Base, SessionLocal, engine
 from app.main import seed_first_admin
-from app.models import Driver, Dustbin, Role, User, Vehicle
+from app.models import CollectionTask, Driver, Dustbin, EmergencyType, Role, TaskStatus, User, Vehicle, utcnow
+from app.services import emergency, tasks
 from app.services.simulator import record_reading
 
 DEMO_PASSWORD = "Driver@123"
@@ -32,6 +33,30 @@ BINS = [("Liberty Market, Gulberg", 31.5106, 74.3446), ("MM Alam Road", 31.5145,
         ("Iqbal Town, Moon Market", 31.5120, 74.2870), ("Shadman Market", 31.5370, 74.3300),
         ("Cantt, Fortress Stadium", 31.5300, 74.3700), ("Wapda Town", 31.4350, 74.2650),
         ("Bahria Town Gate", 31.3700, 74.1800), ("Allama Iqbal Airport Road", 31.5180, 74.4030)]
+
+
+def seed_history(db, rng):
+    """Completed tasks over the last 10 days (for the charts), open tasks and one emergency."""
+    drivers = db.scalars(select(Driver).order_by(Driver.id)).all()
+    bins = db.scalars(select(Dustbin).order_by(Dustbin.id)).all()
+    now = utcnow()
+    for day in range(10, 0, -1):
+        for _ in range(rng.randint(2, 5)):
+            b, d = rng.choice(bins), rng.choice(drivers)
+            created = now - timedelta(days=day, hours=rng.randint(0, 6))
+            db.add(CollectionTask(dustbin_id=b.id, driver_id=d.id, status=TaskStatus.completed,
+                                  fill_at_creation=round(rng.uniform(80, 98), 1), created_at=created,
+                                  assigned_at=created + timedelta(minutes=10),
+                                  completed_at=created + timedelta(minutes=rng.randint(30, 120))))
+    db.commit()
+    open_tasks = tasks.check_thresholds(db)  # pending tasks + alerts for the full bins
+    for t, d in zip(open_tasks[:3], drivers[:3]):  # assign a few, leave the rest pending
+        tasks.assign_task(db, t, d)
+    db.commit()
+    for d in drivers:
+        tasks.update_workload(db, d)
+    db.commit()
+    emergency.report(db, drivers[0], EmergencyType.heavy_traffic, "Traffic jam near Liberty Chowk", None, None)
 
 
 def main():
@@ -74,8 +99,12 @@ def main():
                         accumulation_rate=round(rng.uniform(1.5, 6.0), 1))
             db.add(b)
             db.flush()
-            record_reading(db, b, rng.uniform(10, 70))
+            # every 4th bin starts nearly full so the dashboard has alerts and tasks
+            record_reading(db, b, rng.uniform(82, 97) if i % 4 == 0 else rng.uniform(10, 70))
         db.commit()
+
+        if db.scalar(select(CollectionTask.id).limit(1)) is None:
+            seed_history(db, rng)
     print(f"Demo data ready. Driver accounts use password {DEMO_PASSWORD} (e.g. ali@driver.com)")
 
 

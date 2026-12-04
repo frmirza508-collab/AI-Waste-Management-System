@@ -31,3 +31,4 @@ Tests: `cd backend; .venv/Scripts/python -m pytest -q`
 - [x] Phase 3: ScenarioGenerator (12 types x 500 cases = 36k rows), DataPreprocessor, ModelTrainer (RF), DriverAllocationModel, AllocationService, /allocation (synthetic data only, see docs/ml_report.md)
 - [x] Phase 4: OR-Tools route per driver (haversine; Google key optional), /routes
 - [x] Phase 5: Emergency + TaskReassignment, /emergencies (report, suggestions, reassign, resolve), /reassignments
+- [x] Phase 6: SystemSetting (threshold, simulator on/off + speed, depot) at /settings; /reports (summary, collection-history, driver-performance, emergency-stats, fill-distribution); seed_demo adds task history
