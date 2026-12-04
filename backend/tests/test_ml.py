@@ -1,23 +1,7 @@
-import pytest
-
-from app.core.config import settings
-from app.ml.allocation_model import DriverAllocationModel, train_and_save
 from app.ml.features import FEATURES, LABEL
 from app.ml.preprocessor import DataPreprocessor
 from app.ml.scenario_generator import SCENARIOS, ScenarioGenerator
 from tests.helpers import fill, new_bin, new_driver
-
-
-@pytest.fixture()
-def small_model(tmp_path, monkeypatch):
-    """Train a tiny model in a temp folder so tests are fast and do not touch ml/artifacts."""
-    monkeypatch.setattr(settings, "ml_dataset_path", str(tmp_path / "data.csv"))
-    monkeypatch.setattr(settings, "ml_model_path", str(tmp_path / "model.joblib"))
-    monkeypatch.setattr(settings, "ml_metrics_path", str(tmp_path / "metrics.json"))
-    info = train_and_save(tasks_per_scenario=20, n_estimators=20)
-    DriverAllocationModel.reload()
-    yield info
-    DriverAllocationModel._cached = None
 
 
 def test_generator_has_12_scenarios_and_columns():

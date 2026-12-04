@@ -4,7 +4,8 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
 from app.core.security import check_password_strength
-from app.models import AccountStatus, AlertType, Availability, DustbinStatus, Role, TaskPriority, TaskStatus
+from app.models import (AccountStatus, AlertType, Availability, DustbinStatus, EmergencyStatus, EmergencyType,
+                        Role, TaskPriority, TaskStatus)
 
 
 class ORM(BaseModel):
@@ -303,6 +304,7 @@ class AlertOut(ORM):
     dustbin_id: int | None
     task_id: int | None
     driver_id: int | None
+    emergency_id: int | None
     is_read: bool
     created_at: datetime
 
@@ -366,3 +368,63 @@ class RouteOut(ORM):
     created_at: datetime
     driver: DriverBrief | None = None
     stops: list[RouteStopOut] = []
+
+
+# ---------- emergencies ----------
+class EmergencyCreate(BaseModel):
+    type: EmergencyType
+    description: str | None = Field(default=None, max_length=500)
+    latitude: float | None = Field(default=None, ge=-90, le=90)
+    longitude: float | None = Field(default=None, ge=-180, le=180)
+    driver_id: int | None = None  # only used when an admin reports for a driver
+
+
+class EmergencyOut(ORM):
+    id: int
+    driver_id: int
+    type: EmergencyType
+    description: str | None
+    latitude: float | None
+    longitude: float | None
+    status: EmergencyStatus
+    created_at: datetime
+    resolved_at: datetime | None
+    driver: DriverBrief | None = None
+
+
+class ReassignmentOut(ORM):
+    id: int
+    task_id: int
+    from_driver_id: int | None
+    to_driver_id: int
+    emergency_id: int | None
+    reason: str
+    confirmed_by: int | None
+    created_at: datetime
+
+
+class EmergencyDetail(EmergencyOut):
+    affected_tasks: list[TaskOut] = []
+    reassignments: list[ReassignmentOut] = []
+
+
+class ReportedEmergency(BaseModel):
+    emergency: EmergencyOut
+    affected_task_ids: list[int]
+    driver_availability: Availability
+
+
+class TaskSuggestions(BaseModel):
+    task: TaskOut
+    suggestions: list[DriverSuggestion]
+
+
+class EmergencySuggestionsOut(BaseModel):
+    emergency_id: int
+    tasks: list[TaskSuggestions]
+    note: str
+
+
+class ReassignIn(BaseModel):
+    to_driver_id: int
+    task_ids: list[int] | None = None  # default: all open tasks of the reporting driver

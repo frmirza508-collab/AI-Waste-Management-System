@@ -80,14 +80,14 @@ def get_task(task_id: int, db: Session = Depends(get_db), user: User = Depends(g
     return t
 
 
-@router.post("/{task_id}/assign", response_model=TaskOut, dependencies=[Depends(require_admin)])
-def assign(task_id: int, data: TaskAssign, db: Session = Depends(get_db)):
+@router.post("/{task_id}/assign", response_model=TaskOut)
+def assign(task_id: int, data: TaskAssign, db: Session = Depends(get_db), admin: User = Depends(require_admin)):
     """Admin confirms the driver for a task (usually picked from the ML suggestions)."""
     t = get_task_or_404(db, task_id)
     d = db.get(Driver, data.driver_id)
     if d is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Driver not found")
-    svc.assign_task(db, t, d)
+    svc.assign_task(db, t, d, admin_id=admin.id)
     db.commit()
     return t
 

@@ -28,3 +28,6 @@ Layout: backend/ (FastAPI, run commands from here), admin-dashboard/ (React), do
 Tests: `cd backend; .venv/Scripts/python -m pytest -q`
 - [x] Phase 1: auth, users, drivers, vehicles, dustbins, fill levels, main.py, tests, seed_demo
 - [x] Phase 2: CollectionTask + Alert models, auto task/alert at threshold (no duplicates), /tasks, /notifications
+- [x] Phase 3: ScenarioGenerator (12 types x 500 cases = 36k rows), DataPreprocessor, ModelTrainer (RF), DriverAllocationModel, AllocationService, /allocation (synthetic data only, see docs/ml_report.md)
+- [x] Phase 4: OR-Tools route per driver (haversine; Google key optional), /routes
+- [x] Phase 5: Emergency + TaskReassignment, /emergencies (report, suggestions, reassign, resolve), /reassignments

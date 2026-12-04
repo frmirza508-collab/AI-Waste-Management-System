@@ -4,7 +4,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.models import (OPEN_TASK_STATUSES, Alert, AlertType, Availability, CollectionTask, Driver, Dustbin,
-                        DustbinStatus, TaskPriority, TaskStatus, utcnow)
+                        DustbinStatus, TaskPriority, TaskReassignment, TaskStatus, utcnow)
 from app.services.system_settings import get_threshold
 
 
@@ -67,12 +67,17 @@ def update_completion_rate(db: Session, driver: Driver):
         driver.completion_rate = round(done / (done + cancelled), 3)
 
 
-def assign_task(db: Session, task: CollectionTask, driver: Driver) -> CollectionTask:
-    if task.status not in (TaskStatus.pending, TaskStatus.assigned):
+def assign_task(db: Session, task: CollectionTask, driver: Driver, reason: str = "Manual reassignment by admin",
+                emergency_id: int | None = None, admin_id: int | None = None) -> CollectionTask:
+    """Assign (or re-assign) a task. A change of driver is stored as a TaskReassignment."""
+    if emergency_id is None and task.status not in (TaskStatus.pending, TaskStatus.assigned):
         raise HTTPException(status.HTTP_400_BAD_REQUEST, f"Cannot assign a task that is {task.status.value}")
     if driver.availability == Availability.unavailable:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, f"Driver {driver.name} is unavailable")
     old = task.driver
+    if old and old.id != driver.id:
+        db.add(TaskReassignment(task_id=task.id, from_driver_id=old.id, to_driver_id=driver.id, reason=reason,
+                                emergency_id=emergency_id, confirmed_by=admin_id))
     task.driver_id = driver.id
     task.status = TaskStatus.assigned
     task.assigned_at = utcnow()

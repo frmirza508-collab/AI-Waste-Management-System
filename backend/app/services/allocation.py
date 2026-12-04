@@ -6,13 +6,19 @@ from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.ml.allocation_model import DriverAllocationModel
 from app.ml.features import AVAILABILITY_CODE, PRIORITY_CODE, WASTE_DENSITY_KG_PER_LITRE
-from app.models import Availability, CollectionTask, Driver
+from app.models import Availability, CollectionTask, Driver, Emergency, EmergencyStatus, EmergencyType
 from app.services.geo import haversine_km
 
 
 def driver_emergency_info(db: Session, driver: Driver) -> tuple[int, float]:
-    """(emergency_status, traffic_delay minutes) for a driver. Filled in by the emergency module."""
-    return 0, 0.0
+    """(emergency_status, traffic_delay minutes) from the driver's open emergencies.
+    There is no live traffic feed, so traffic/blockage reports add a fixed 30 minute delay."""
+    types = set(db.scalars(select(Emergency.type).where(Emergency.driver_id == driver.id,
+                                                       Emergency.status == EmergencyStatus.reported)))
+    if not types:
+        return 0, 0.0
+    delay = 30.0 if types & {EmergencyType.heavy_traffic, EmergencyType.road_blockage} else 0.0
+    return 1, delay
 
 
 def build_features(db: Session, task: CollectionTask, driver: Driver) -> dict:

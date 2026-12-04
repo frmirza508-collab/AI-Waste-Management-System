@@ -10,7 +10,9 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
+from app.core.config import settings
 from app.core.security import hash_password
+from app.ml.allocation_model import DriverAllocationModel, train_and_save
 from app.database import Base, get_db
 from app.main import app
 from app.models import AccountStatus, Role, User
@@ -70,3 +72,15 @@ def auth(client, admin):
     """Authorization header for the admin."""
     token = login(client, ADMIN_EMAIL).json()["access_token"]
     return {"Authorization": f"Bearer {token}"}
+
+
+@pytest.fixture()
+def small_model(tmp_path, monkeypatch):
+    """Train a tiny model in a temp folder so tests are fast and do not touch ml/artifacts."""
+    monkeypatch.setattr(settings, "ml_dataset_path", str(tmp_path / "data.csv"))
+    monkeypatch.setattr(settings, "ml_model_path", str(tmp_path / "model.joblib"))
+    monkeypatch.setattr(settings, "ml_metrics_path", str(tmp_path / "metrics.json"))
+    info = train_and_save(tasks_per_scenario=20, n_estimators=20)
+    DriverAllocationModel.reload()
+    yield info
+    DriverAllocationModel._cached = None

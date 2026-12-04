@@ -193,6 +193,7 @@ class Alert(Base):
     dustbin_id: Mapped[int | None] = mapped_column(ForeignKey("dustbins.id"))
     task_id: Mapped[int | None] = mapped_column(ForeignKey("collection_tasks.id"))
     driver_id: Mapped[int | None] = mapped_column(ForeignKey("drivers.id"))
+    emergency_id: Mapped[int | None] = mapped_column(ForeignKey("emergencies.id"))
     is_read: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
 
@@ -229,3 +230,47 @@ class RouteStop(Base):
 
     route: Mapped[Route] = relationship(back_populates="stops")
     dustbin: Mapped[Dustbin] = relationship()
+
+
+# ---------- Phase 5: emergencies and reassignment ----------
+class EmergencyType(str, enum.Enum):
+    vehicle_breakdown = "vehicle_breakdown"
+    heavy_traffic = "heavy_traffic"
+    road_blockage = "road_blockage"
+    other = "other"
+
+
+class EmergencyStatus(str, enum.Enum):
+    reported = "reported"
+    resolved = "resolved"
+
+
+class Emergency(Base):
+    """Emergency reported by a driver (from the driver app, or by the admin on their behalf)."""
+    __tablename__ = "emergencies"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    driver_id: Mapped[int] = mapped_column(ForeignKey("drivers.id"), index=True)
+    type: Mapped[EmergencyType] = mapped_column(_enum(EmergencyType))
+    description: Mapped[str | None] = mapped_column(Text)
+    latitude: Mapped[float | None] = mapped_column(Float)
+    longitude: Mapped[float | None] = mapped_column(Float)
+    status: Mapped[EmergencyStatus] = mapped_column(_enum(EmergencyStatus), default=EmergencyStatus.reported)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    resolved_at: Mapped[datetime | None] = mapped_column(DateTime)
+
+    driver: Mapped[Driver] = relationship()
+
+
+class TaskReassignment(Base):
+    """History of a task moving from one driver to another (confirmed by an admin)."""
+    __tablename__ = "task_reassignments"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    task_id: Mapped[int] = mapped_column(ForeignKey("collection_tasks.id"), index=True)
+    from_driver_id: Mapped[int | None] = mapped_column(ForeignKey("drivers.id"))
+    to_driver_id: Mapped[int] = mapped_column(ForeignKey("drivers.id"))
+    emergency_id: Mapped[int | None] = mapped_column(ForeignKey("emergencies.id"))
+    reason: Mapped[str] = mapped_column(String(200))
+    confirmed_by: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
