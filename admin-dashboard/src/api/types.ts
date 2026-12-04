@@ -64,6 +64,9 @@ export interface RouteStop {
 export interface RouteOut {
   id: number; driver_id: number; total_distance_km: number; distance_source: string
   start_latitude: number; start_longitude: number; created_at: string; driver: DriverBrief | null; stops: RouteStop[]
+  duration_minutes: number | null
+  path: [number, number][] // road path from Google; empty without a key
+  google_maps_url: string | null
 }
 
 export interface Emergency {
@@ -94,4 +97,5 @@ export interface FillBucket { range: string; count: number }
 export interface SystemSettings {
   fill_threshold: number; simulator_enabled: boolean; simulator_hours_per_tick: number
   simulator_interval_seconds: number; depot_latitude: number; depot_longitude: number; updated_at: string
+  google_maps_enabled: boolean
 }

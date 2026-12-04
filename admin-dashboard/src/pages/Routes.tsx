@@ -3,7 +3,7 @@ import { useState } from 'react'
 
 import { api } from '../api/client'
 import type { Driver, RouteOut } from '../api/types'
-import { BaseMap, CircleMarker, Polyline, Popup, Tooltip } from '../components/MapView'
+import { AppMap, MAP_PROVIDER, type MapMarker } from '../components/MapView'
 import { Badge, Button, Card, Empty, ErrorBox, Loading, PageHeader, statusTone, Table, td } from '../components/ui'
 import { fmtDateTime } from '../lib/format'
 
@@ -21,9 +21,24 @@ export default function RoutesPage() {
   const routeOf = (driverId: number) => routes.data?.find((r) => r.driver_id === driverId)
   const current = selected != null ? routeOf(selected) : undefined
 
+  let markers: MapMarker[] = []
+  let line: [number, number][] = []
+  if (current) {
+    const start: [number, number] = [current.start_latitude, current.start_longitude]
+    markers = [
+      { id: 'start', lat: start[0], lng: start[1], color: '#0f172a', size: 22, label: 'S', popup: <strong>Start point</strong> },
+      ...current.stops.map((s) => ({
+        id: s.sequence, lat: s.latitude, lng: s.longitude, color: '#10b981', size: 22, label: String(s.sequence),
+        popup: <>Stop {s.sequence}: {s.dustbin?.code}<br />{s.dustbin?.location}</>,
+      })),
+    ]
+    // road path from Google when the backend has a key, otherwise straight lines between the stops
+    line = current.path.length ? current.path : [start, ...current.stops.map((s) => [s.latitude, s.longitude] as [number, number]), start]
+  }
+
   return (
     <>
-      <PageHeader title="Routes" subtitle="Optimised visiting order of each driver's assigned tasks (Google OR-Tools, haversine distances unless a Google Maps key is set)." />
+      <PageHeader title="Routes" subtitle={`Optimised visiting order of each driver's assigned tasks (Google OR-Tools). Map: ${MAP_PROVIDER}.`} />
       <ErrorBox error={generate.error} />
       <div className="grid gap-6 xl:grid-cols-3">
         <Card title="Drivers">
@@ -51,24 +66,18 @@ export default function RoutesPage() {
         </Card>
 
         <Card className="xl:col-span-2" title={current ? `Route for ${current.driver?.name}` : 'Route map'}
-          actions={current && <span className="text-sm text-slate-500">{current.total_distance_km.toFixed(2)} km round trip · {current.distance_source} · {fmtDateTime(current.created_at)}</span>}>
+          actions={current && <span className="text-sm text-slate-500">{current.total_distance_km.toFixed(2)} km round trip · {current.distance_source === 'google' ? 'Google road distance' : 'straight-line (haversine)'} · {fmtDateTime(current.created_at)}</span>}>
           {!current ? <Empty text="Select a driver with a generated route, or click Generate." /> : (
             <>
-              <BaseMap height={440} fitTo={[[current.start_latitude, current.start_longitude], ...current.stops.map((s) => [s.latitude, s.longitude] as [number, number])]}>
-                <Polyline
-                  positions={[[current.start_latitude, current.start_longitude], ...current.stops.map((s) => [s.latitude, s.longitude] as [number, number]), [current.start_latitude, current.start_longitude]]}
-                  pathOptions={{ color: '#0ea5e9', weight: 4, opacity: 0.8 }}
-                />
-                <CircleMarker center={[current.start_latitude, current.start_longitude]} radius={9} pathOptions={{ color: '#fff', weight: 2, fillColor: '#0f172a', fillOpacity: 1 }}>
-                  <Tooltip permanent direction="top">Start</Tooltip>
-                </CircleMarker>
-                {current.stops.map((s) => (
-                  <CircleMarker key={s.sequence} center={[s.latitude, s.longitude]} radius={10} pathOptions={{ color: '#fff', weight: 2, fillColor: '#10b981', fillOpacity: 1 }}>
-                    <Tooltip permanent direction="center" className="!border-0 !bg-transparent !p-0 !text-xs !font-bold !text-white !shadow-none">{s.sequence}</Tooltip>
-                    <Popup>Stop {s.sequence}: {s.dustbin?.code}<br />{s.dustbin?.location}</Popup>
-                  </CircleMarker>
-                ))}
-              </BaseMap>
+              <AppMap height={440} markers={markers} lines={[{ points: line, color: '#0ea5e9' }]} />
+              <div className="mt-3 flex flex-wrap items-center gap-3 text-sm text-slate-600">
+                {current.google_maps_url && (
+                  <a href={current.google_maps_url} target="_blank" rel="noreferrer"
+                    className="rounded-lg bg-sky-600 px-3 py-1.5 font-medium text-white hover:bg-sky-700">Open in Google Maps</a>
+                )}
+                {current.duration_minutes != null && <span>Driving time (Google): ~{Math.round(current.duration_minutes)} min</span>}
+                {!current.path.length && <span className="text-slate-400">Straight lines shown; road path needs a Google Maps key on the backend.</span>}
+              </div>
               <div className="mt-4">
                 <Table head={['Stop', 'Dustbin', 'Location', 'Task', 'Leg distance']}>
                   {current.stops.map((s) => (

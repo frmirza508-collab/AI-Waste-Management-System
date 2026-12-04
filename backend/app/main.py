@@ -8,10 +8,10 @@ from sqlalchemy import select
 
 from app.core.config import settings
 from app.core.security import hash_password
-from app.database import Base, SessionLocal, engine
+from app.database import Base, SessionLocal, add_missing_columns, engine
 from app.models import Role, User
-from app.routers import (allocation, auth, drivers, dustbins, emergencies, fill_levels, notifications, reports,
-                         routes, system_settings, tasks, users, vehicles)
+from app.routers import (allocation, auth, driver_app, drivers, dustbins, emergencies, fill_levels, notifications,
+                         reports, routes, system_settings, tasks, users, vehicles)
 from app.services import simulator
 from app.services.system_settings import get_settings_row
 
@@ -54,6 +54,7 @@ async def simulator_loop():
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     Base.metadata.create_all(bind=engine)
+    add_missing_columns()  # new columns on an existing database
     seed_first_admin()
     with SessionLocal() as db:  # make sure the settings row exists (defaults from .env)
         get_settings_row(db)
@@ -73,7 +74,8 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-for r in (auth, users, drivers, vehicles, dustbins, fill_levels, tasks, notifications, allocation, routes,
+for r in (auth, users, driver_app, drivers,  # driver_app first: /drivers/me before /drivers/{id}
+          vehicles, dustbins, fill_levels, tasks, notifications, allocation, routes,
           emergencies, reports, system_settings):
     app.include_router(r.router)
 

@@ -4,7 +4,7 @@ import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YA
 
 import { api } from '../api/client'
 import type { Dustbin, Reading, SystemSettings } from '../api/types'
-import { DustbinMap } from '../components/MapView'
+import { AppMap, DustbinMap, LAHORE } from '../components/MapView'
 import { Badge, Button, Card, Empty, ErrorBox, Field, FillBar, inputCls, Loading, Modal, PageHeader, statusTone, Table, td } from '../components/ui'
 import { fmtDateTime } from '../lib/format'
 
@@ -139,6 +139,12 @@ function DustbinForm({ bin, onClose, onSaved }: { bin: Dustbin | null; onClose: 
         <div className="col-span-2"><Field label="Location"><input className={inputCls} required value={f.location} onChange={set('location')} /></Field></div>
         <Field label="Latitude"><input className={inputCls} type="number" step="any" value={f.latitude} onChange={set('latitude')} placeholder="31.5204" /></Field>
         <Field label="Longitude"><input className={inputCls} type="number" step="any" value={f.longitude} onChange={set('longitude')} placeholder="74.3587" /></Field>
+        <div className="col-span-2">
+          <p className="mb-1 text-xs text-slate-500">Or click on the map to set the location.</p>
+          <AppMap height={220} autoFit={false} onPick={(lat, lng) => setF({ ...f, latitude: lat.toFixed(6), longitude: lng.toFixed(6) })}
+            center={num(f.latitude) != null && num(f.longitude) != null ? [num(f.latitude)!, num(f.longitude)!] : LAHORE}
+            markers={num(f.latitude) != null && num(f.longitude) != null ? [{ id: 'picked', lat: num(f.latitude)!, lng: num(f.longitude)!, color: '#0ea5e9', size: 18 }] : []} />
+        </div>
         <Field label="Capacity (litres)"><input className={inputCls} type="number" min="1" required value={f.capacity_litres} onChange={set('capacity_litres')} /></Field>
         <Field label="Accumulation rate (%/hour)"><input className={inputCls} type="number" step="0.1" min="0" max="100" required value={f.accumulation_rate} onChange={set('accumulation_rate')} /></Field>
         {!bin && <Field label="Starting fill (%)"><input className={inputCls} type="number" min="0" max="100" value={f.fill_percentage} onChange={set('fill_percentage')} /></Field>}

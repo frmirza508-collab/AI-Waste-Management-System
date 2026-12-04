@@ -3,6 +3,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
+from app.core.config import settings
 from app.core.security import check_password_strength
 from app.models import (AccountStatus, AlertType, Availability, DustbinStatus, EmergencyStatus, EmergencyType,
                         Role, TaskPriority, TaskStatus)
@@ -365,6 +366,9 @@ class RouteOut(ORM):
     distance_source: str
     start_latitude: float
     start_longitude: float
+    duration_minutes: float | None = None
+    path: list[list[float]] = []  # road path from Google; empty -> draw straight lines between stops
+    google_maps_url: str | None = None  # open the route in Google Maps (works without a key)
     created_at: datetime
     driver: DriverBrief | None = None
     stops: list[RouteStopOut] = []
@@ -439,6 +443,8 @@ class SystemSettingsOut(ORM):
     depot_latitude: float
     depot_longitude: float
     updated_at: datetime
+    # read-only: whether the backend uses the Google Routes API (GOOGLE_MAPS_API_KEY in backend/.env)
+    google_maps_enabled: bool = Field(default_factory=lambda: bool(settings.google_maps_api_key))
 
 
 class SystemSettingsUpdate(BaseModel):

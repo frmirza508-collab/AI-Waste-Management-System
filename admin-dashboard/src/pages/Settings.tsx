@@ -4,7 +4,8 @@ import { useEffect, useState } from 'react'
 import { api } from '../api/client'
 import type { SystemSettings } from '../api/types'
 import { useAuth } from '../auth/AuthContext'
-import { Button, Card, ErrorBox, Field, inputCls, Loading, PageHeader } from '../components/ui'
+import { MAP_PROVIDER } from '../components/MapView'
+import { Badge, Button, Card, ErrorBox, Field, inputCls, Loading, PageHeader } from '../components/ui'
 import { fmtDateTime } from '../lib/format'
 
 export default function Settings() {
@@ -14,6 +15,7 @@ export default function Settings() {
       <div className="grid gap-6 xl:grid-cols-2">
         <SystemSettingsCard />
         <div className="space-y-6">
+          <MapsCard />
           <ProfileCard />
           <PasswordCard />
         </div>
@@ -78,6 +80,34 @@ function SystemSettingsCard() {
           <div className="flex items-center gap-3"><Saved show={save.isSuccess} /><Button type="submit" disabled={save.isPending}>Save settings</Button></div>
         </div>
       </form>
+    </Card>
+  )
+}
+
+/** Read-only: which map services are switched on (keys live in the .env files, never in the database). */
+function MapsCard() {
+  const q = useQuery({ queryKey: ['settings'], queryFn: async () => (await api.get<SystemSettings>('/settings')).data })
+  const backendGoogle = q.data?.google_maps_enabled
+  return (
+    <Card title="Google Maps">
+      <ul className="space-y-2 text-sm text-slate-700">
+        <li className="flex items-center justify-between gap-3">
+          <span>Dashboard maps</span>
+          <Badge tone={MAP_PROVIDER === 'Google Maps' ? 'green' : 'gray'}>{MAP_PROVIDER}</Badge>
+        </li>
+        <li className="flex items-center justify-between gap-3">
+          <span>Route distances and road path</span>
+          <Badge tone={backendGoogle ? 'green' : 'gray'}>{backendGoogle ? 'Google Routes API' : 'Haversine (straight line)'}</Badge>
+        </li>
+        <li className="flex items-center justify-between gap-3">
+          <span>"Open in Google Maps" navigation links</span>
+          <Badge tone="green">Always on (no key needed)</Badge>
+        </li>
+      </ul>
+      <p className="mt-3 text-xs text-slate-500">
+        To switch on: put a browser key in <code>admin-dashboard/.env</code> (VITE_GOOGLE_MAPS_API_KEY, Maps JavaScript API) and a
+        server key in <code>backend/.env</code> (GOOGLE_MAPS_API_KEY, Routes API), then restart both.
+      </p>
     </Card>
   )
 }

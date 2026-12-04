@@ -209,11 +209,26 @@ class Route(Base):
     distance_source: Mapped[str] = mapped_column(String(20), default="haversine")  # or google
     start_latitude: Mapped[float] = mapped_column(Float)
     start_longitude: Mapped[float] = mapped_column(Float)
+    path_polyline: Mapped[str | None] = mapped_column(Text)  # Google encoded road path (only with an API key)
+    duration_minutes: Mapped[float | None] = mapped_column(Float)  # Google driving time (only with an API key)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
 
     driver: Mapped[Driver] = relationship()
     stops: Mapped[list["RouteStop"]] = relationship(back_populates="route", order_by="RouteStop.sequence",
                                                     cascade="all, delete-orphan")
+
+    @property
+    def path(self) -> list[list[float]]:
+        """Road path as [[lat, lng], ...]; empty when there is no Google key (apps then draw straight lines)."""
+        from app.services.google_maps import decode_polyline
+        return decode_polyline(self.path_polyline) if self.path_polyline else []
+
+    @property
+    def google_maps_url(self) -> str | None:
+        """Opens the route in Google Maps for turn-by-turn navigation (no key needed)."""
+        from app.services.google_maps import navigation_url
+        return navigation_url((self.start_latitude, self.start_longitude),
+                              [(s.latitude, s.longitude) for s in self.stops])
 
 
 class RouteStop(Base):
