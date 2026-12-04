@@ -32,3 +32,5 @@ Tests: `cd backend; .venv/Scripts/python -m pytest -q`
 - [x] Phase 4: OR-Tools route per driver (haversine; Google key optional), /routes
 - [x] Phase 5: Emergency + TaskReassignment, /emergencies (report, suggestions, reassign, resolve), /reassignments
 - [x] Phase 6: SystemSetting (threshold, simulator on/off + speed, depot) at /settings; /reports (summary, collection-history, driver-performance, emergency-stats, fill-distribution); seed_demo adds task history
+- [~] Phase 7: admin-dashboard/ source written (11 pages + login). NOT built/verified yet: Node.js is not installed on this machine.
+- Docs: README.md, docs/setup.md, docs/api.md (generated from OpenAPI), docs/er_summary.md, docs/ml_report.md
