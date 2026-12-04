@@ -195,3 +195,37 @@ class Alert(Base):
     driver_id: Mapped[int | None] = mapped_column(ForeignKey("drivers.id"))
     is_read: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
+# ---------- Phase 4: routes ----------
+class Route(Base):
+    """Optimised visiting order of a driver's open tasks (computed with OR-Tools)."""
+    __tablename__ = "routes"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    driver_id: Mapped[int] = mapped_column(ForeignKey("drivers.id"), index=True)
+    total_distance_km: Mapped[float] = mapped_column(Float, default=0)
+    distance_source: Mapped[str] = mapped_column(String(20), default="haversine")  # or google
+    start_latitude: Mapped[float] = mapped_column(Float)
+    start_longitude: Mapped[float] = mapped_column(Float)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+    driver: Mapped[Driver] = relationship()
+    stops: Mapped[list["RouteStop"]] = relationship(back_populates="route", order_by="RouteStop.sequence",
+                                                    cascade="all, delete-orphan")
+
+
+class RouteStop(Base):
+    __tablename__ = "route_stops"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    route_id: Mapped[int] = mapped_column(ForeignKey("routes.id"), index=True)
+    sequence: Mapped[int] = mapped_column(Integer)  # 1, 2, 3 ...
+    task_id: Mapped[int] = mapped_column(ForeignKey("collection_tasks.id"))
+    dustbin_id: Mapped[int] = mapped_column(ForeignKey("dustbins.id"))
+    latitude: Mapped[float] = mapped_column(Float)
+    longitude: Mapped[float] = mapped_column(Float)
+    distance_from_prev_km: Mapped[float] = mapped_column(Float, default=0)
+
+    route: Mapped[Route] = relationship(back_populates="stops")
+    dustbin: Mapped[Dustbin] = relationship()

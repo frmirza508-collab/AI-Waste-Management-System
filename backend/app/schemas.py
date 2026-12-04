@@ -309,3 +309,60 @@ class AlertOut(ORM):
 
 class UnreadCount(BaseModel):
     unread: int
+
+
+# ---------- ML allocation ----------
+class DriverSuggestion(BaseModel):
+    driver_id: int
+    code: str | None
+    name: str
+    availability: str
+    vehicle: str | None
+    score: float  # 0..100, model probability that the driver is suitable
+    recommended: bool
+    features: dict
+    reasons: list[str]
+
+
+class SuggestionsOut(BaseModel):
+    task_id: int
+    suggestions: list[DriverSuggestion]
+    note: str
+
+
+class ModelInfo(BaseModel):
+    model: str
+    data: str
+    note: str
+    trained_at: str
+    accuracy: float
+    precision: float
+    recall: float
+    f1: float
+    confusion_matrix: list[list[int]]
+    feature_importance: dict
+    train_rows: int
+    test_rows: int
+
+
+# ---------- routes ----------
+class RouteStopOut(ORM):
+    sequence: int
+    task_id: int
+    dustbin_id: int
+    latitude: float
+    longitude: float
+    distance_from_prev_km: float
+    dustbin: DustbinBrief | None = None
+
+
+class RouteOut(ORM):
+    id: int
+    driver_id: int
+    total_distance_km: float
+    distance_source: str
+    start_latitude: float
+    start_longitude: float
+    created_at: datetime
+    driver: DriverBrief | None = None
+    stops: list[RouteStopOut] = []
