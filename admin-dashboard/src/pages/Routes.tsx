@@ -54,7 +54,7 @@ export default function RoutesPage() {
           actions={current && <span className="text-sm text-slate-500">{current.total_distance_km.toFixed(2)} km round trip · {current.distance_source} · {fmtDateTime(current.created_at)}</span>}>
           {!current ? <Empty text="Select a driver with a generated route, or click Generate." /> : (
             <>
-              <BaseMap center={[current.start_latitude, current.start_longitude]} zoom={13} height={440}>
+              <BaseMap height={440} fitTo={[[current.start_latitude, current.start_longitude], ...current.stops.map((s) => [s.latitude, s.longitude] as [number, number])]}>
                 <Polyline
                   positions={[[current.start_latitude, current.start_longitude], ...current.stops.map((s) => [s.latitude, s.longitude] as [number, number]), [current.start_latitude, current.start_longitude]]}
                   pathOptions={{ color: '#0ea5e9', weight: 4, opacity: 0.8 }}

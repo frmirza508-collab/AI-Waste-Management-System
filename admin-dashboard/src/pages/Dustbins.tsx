@@ -115,12 +115,13 @@ function DustbinForm({ bin, onClose, onSaved }: { bin: Dustbin | null; onClose: 
   } : emptyForm)
   const set = (k: keyof Form) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value })
   const save = useMutation({
-    mutationFn: () => {
+    mutationFn: async () => {
       const body = {
         location: f.location, latitude: num(f.latitude), longitude: num(f.longitude), capacity_litres: Number(f.capacity_litres),
         waste_type: f.waste_type, accumulation_rate: Number(f.accumulation_rate),
       }
-      return bin ? api.patch(`/dustbins/${bin.id}`, body) : api.post('/dustbins', { ...body, code: f.code, fill_percentage: Number(f.fill_percentage) })
+      if (bin) await api.patch(`/dustbins/${bin.id}`, body)
+      else await api.post('/dustbins', { ...body, code: f.code, fill_percentage: Number(f.fill_percentage) })
     },
     onSuccess: () => { onSaved(); onClose() },
   })

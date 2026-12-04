@@ -90,3 +90,14 @@ def test_notifications_read(client, auth):
     fill(client, auth, new_bin(client, auth, "DB-2")["id"], 90)
     client.post("/notifications/read-all", headers=auth)
     assert client.get("/notifications/unread-count", headers=auth).json()["unread"] == 0
+
+
+def test_new_full_bin_and_reactivated_bin_get_tasks(client, auth):
+    new_bin(client, auth, "DB-1", fill=90)
+    assert len(client.get("/tasks", headers=auth).json()) == 1
+    b = new_bin(client, auth, "DB-2", fill=10)
+    client.post(f"/dustbins/{b['id']}/deactivate", headers=auth)
+    fill(client, auth, b["id"], 95)  # inactive bins are ignored
+    assert len(client.get("/tasks", headers=auth).json()) == 1
+    client.post(f"/dustbins/{b['id']}/activate", headers=auth)
+    assert len(client.get("/tasks", headers=auth).json()) == 2

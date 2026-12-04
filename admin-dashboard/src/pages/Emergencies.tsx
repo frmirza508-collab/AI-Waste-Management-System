@@ -59,6 +59,8 @@ export default function Emergencies() {
 
 function EmergencyPanel({ id, onChanged }: { id: number; onChanged: () => void }) {
   const detail = useQuery({ queryKey: ['emergency', id], queryFn: async () => (await api.get<EmergencyDetail>(`/emergencies/${id}`)).data })
+  const drivers = useQuery({ queryKey: ['drivers', ''], queryFn: async () => (await api.get<Driver[]>('/drivers')).data })
+  const driverName = (driverId: number | null) => drivers.data?.find((d) => d.id === driverId)?.name ?? (driverId ? `#${driverId}` : '-')
   const open = detail.data?.status === 'reported' && (detail.data?.affected_tasks.length ?? 0) > 0
   const sug = useQuery({
     queryKey: ['emergency-suggestions', id],
@@ -118,8 +120,8 @@ function EmergencyPanel({ id, onChanged }: { id: number; onChanged: () => void }
             {e.reassignments.map((r) => (
               <tr key={r.id}>
                 <td className={td}>#{r.task_id}</td>
-                <td className={td}>{r.from_driver_id ?? '-'}</td>
-                <td className={td}>{r.to_driver_id}</td>
+                <td className={td}>{driverName(r.from_driver_id)}</td>
+                <td className={td}>{driverName(r.to_driver_id)}</td>
                 <td className={td}>{r.reason}</td>
                 <td className={td}>{fmtDateTime(r.created_at)}</td>
               </tr>

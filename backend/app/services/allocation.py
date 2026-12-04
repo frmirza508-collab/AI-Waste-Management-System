@@ -65,7 +65,8 @@ def suggest_drivers(db: Session, task: CollectionTask, top_k: int = 5,
                if d.id not in exclude_ids]
     feats = [build_features(db, task, d) for d in drivers]
     scores = DriverAllocationModel.get().predict_scores(feats)
-    ranked = sorted(zip(drivers, feats, scores), key=lambda x: (-x[2], x[1]["distance_km"]))
+    # the forest often gives several drivers ~99%; on equal (rounded) scores the closer driver goes first
+    ranked = sorted(zip(drivers, feats, scores), key=lambda x: (-round(x[2] * 100), x[1]["distance_km"]))
     return [{
         "driver_id": d.id, "code": d.code, "name": d.name, "availability": d.availability.value,
         "vehicle": d.vehicle.plate_number if d.vehicle else None,

@@ -8,6 +8,7 @@ from app.models import CollectionTask, Dustbin, DustbinStatus, FillLevelReading
 from app.schemas import DustbinCreate, DustbinOut, DustbinUpdate, Message, ReadingOut
 from app.services.simulator import record_reading
 from app.services.system_settings import get_threshold
+from app.services.tasks import check_thresholds
 
 router = APIRouter(prefix="/dustbins", tags=["Dustbins"], dependencies=[Depends(require_admin)])
 
@@ -36,6 +37,7 @@ def create_dustbin(data: DustbinCreate, db: Session = Depends(get_db)):
     db.flush()
     record_reading(db, b, data.fill_percentage, simulated=False)  # starting level
     db.commit()
+    check_thresholds(db)  # a bin added already full gets its task straight away
     return to_out(b, get_threshold(db))
 
 
@@ -85,6 +87,7 @@ def activate(dustbin_id: int, db: Session = Depends(get_db)):
     b = get_bin_or_404(db, dustbin_id)
     b.status = DustbinStatus.active
     db.commit()
+    check_thresholds(db)
     return to_out(b, get_threshold(db))
 
 
