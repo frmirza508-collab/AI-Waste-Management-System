@@ -4,6 +4,8 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'http_client_stub.dart' if (dart.library.io) 'http_client_io.dart';
+
 /// Backend address, in this order:
 ///   1. set in the app (login screen > server settings), saved on the device
 ///   2. build time: flutter run --dart-define=API_URL=http://192.168.1.10:8000
@@ -82,21 +84,24 @@ class Api {
   Future<dynamic> put(String path, Object body) => _send('PUT', path, body);
   Future<dynamic> patch(String path, Object body) => _send('PATCH', path, body);
 
+  final http.Client _client = makeHttpClient();
+
   Future<dynamic> _send(String method, String path, [Object? body]) async {
     final uri = Uri.parse('$baseUrl$path');
     final request = http.Request(method, uri)..headers.addAll(_headers);
     if (body != null) request.body = jsonEncode(body);
     late http.Response res;
     try {
-      // the timeout covers connecting too, so a wrong address fails in seconds instead of hanging
-      res = await (() async => http.Response.fromStream(await request.send()))().timeout(const Duration(seconds: 15));
+      // connecting gives up after 10 s (wrong address); the reply may take up to 60 s, because a free
+      // online server (Render) sleeps when idle and needs ~50 s to wake up
+      res = await (() async => http.Response.fromStream(await _client.send(request)))().timeout(const Duration(seconds: 60));
     } catch (_) {
       throw ApiException(Uri.tryParse(baseUrl)?.host == '10.0.2.2'
           ? 'Cannot reach $baseUrl. That address only works in the Android emulator. On a phone, go to the sign-in '
               'screen, tap the server button (top right) and enter the server address, for example '
               'http://192.168.1.10:8000 (your PC\'s Wi-Fi IP, same Wi-Fi as the phone).'
-          : 'Cannot reach the server at $baseUrl. Check that the phone is on the same Wi-Fi as the server (or that '
-              'the online server is up), and the address under the server button on the sign-in screen.');
+          : 'Cannot reach the server at $baseUrl. Check the internet or Wi-Fi connection and the address under the '
+              'server button on the sign-in screen. A PC server only works on the same Wi-Fi as the phone.');
     }
     final data = res.body.isEmpty ? null : jsonDecode(utf8.decode(res.bodyBytes));
     if (res.statusCode >= 200 && res.statusCode < 300) return data;
