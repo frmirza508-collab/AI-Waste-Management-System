@@ -24,7 +24,7 @@ Collection tasks -> ScenarioGenerator + CSV dataset + Random Forest -> Allocatio
 Note: synthetic ML results must be labelled as synthetic, not real-world validation.
 
 ## Progress
-Layout: backend/ (FastAPI, run commands from here), admin-dashboard/ (React), docs/.
+Layout: backend/ (FastAPI, run commands from here), admin-dashboard/ (React), driver-app/ (Flutter), docs/.
 Tests: `cd backend; .venv/Scripts/python -m pytest -q`
 - [x] Phase 1: auth, users, drivers, vehicles, dustbins, fill levels, main.py, tests
 - [x] Sprint 1 clean-up (2026-12-16): seed_demo.py deleted, no fake data; new dustbins start at 0% and change only via the simulator; /fill-levels/latest returns accumulation_rate, is_simulated, threshold; 89 tests pass. Old local DB kept as backend/waste-demo-backup.db (gitignored)
@@ -35,4 +35,6 @@ Tests: `cd backend; .venv/Scripts/python -m pytest -q`
 - [x] Phase 6: SystemSetting (threshold, simulator on/off + speed, depot) at /settings; /reports (summary, collection-history, driver-performance, emergency-stats, fill-distribution)
 - [x] Phase 7: admin-dashboard/ (login + 11 pages). Builds with `npm run build`; checked in the browser against the real backend (login rules, dashboard, ML assign, route map, emergency reassign, forms, mobile layout). Node is installed at D:/Development/Apps (not on the bash PATH by default).
 - [x] Sprint 1 dashboard redesign (2026-12-16): design tokens in src/index.css (brand = emerald 700 on slate, Fira Sans/Fira Code), shared primitives in src/components/ui.tsx (EmptyState, Loading skeleton, ErrorBox with retry, SimulatedTag, Toolbar, Segmented), lucide icons (no emoji), grouped sidebar, new Profile page, login with inline forgot/reset, dashboard setup checklist instead of empty charts, manual fill override and starting fill removed from the UI. `npm run build` passes.
+- [x] Sprint 1 driver app (2026-12-16): lib/theme.dart (same palette), login with suspended/access-denied messages and in-app server URL (default http://10.0.2.2:8000), forgot/reset password screen, change password screen, Home tab = profile + on-duty switch + logout. `flutter analyze` clean, `flutter test` 6 passed.
+- Left for later: Jira user stories (Atlassian connector needs sign-in), git remote (none configured, so nothing pushed).
 - Docs: README.md, docs/setup.md, docs/api.md (generated from OpenAPI), docs/er_summary.md, docs/ml_report.md

@@ -1,13 +1,16 @@
 # AI-Based Zero Touched Management System for Waste Management
 
-Final year project. Admin side: FastAPI backend and React admin dashboard. The Flutter driver app comes later.
+Final year project: FastAPI backend, React admin dashboard and a Flutter driver app (Android).
+
+**No demo data.** The database starts with only the first admin (from `backend/.env`). Everything else is entered through the apps. Dustbin fill levels are **simulated** from each dustbin's accumulation rate and are labelled "Simulated" in the UI.
 
 | Part | Tech |
 |---|---|
 | Backend | FastAPI, SQLAlchemy 2, PostgreSQL / SQLite, JWT (PyJWT + bcrypt), pytest |
 | Driver allocation (ML) | scikit-learn Random Forest, pandas, NumPy, Joblib. Trained on **synthetic data only** |
 | Route optimisation | Google OR-Tools (an optimisation solver, not ML). Haversine distances, Google Maps optional |
-| Dashboard | React 19, Vite, TypeScript, Tailwind CSS, React Router, TanStack Query, Axios, Recharts, Leaflet (OpenStreetMap) |
+| Dashboard | React 19, Vite, TypeScript, Tailwind CSS 4, React Router, TanStack Query, Axios, lucide icons, Recharts, Leaflet (OpenStreetMap) |
+| Driver app | Flutter (Android Studio / emulator), http, shared_preferences |
 
 ## How it works
 1. Dustbin fill levels are **simulated**. There is no IoT or camera. Each bin grows by its accumulation rate (% per hour). The simulator runs in the background (switch it on in Settings) or by the "Simulate 1 hour" button.
@@ -25,15 +28,37 @@ Final year project. Admin side: FastAPI backend and React admin dashboard. The F
 ```
 backend/          FastAPI app (app/), ML code (app/ml), scripts/, tests/, ml/data + ml/artifacts
 admin-dashboard/  React admin dashboard
+driver-app/       Flutter driver app (open this folder in Android Studio)
 docs/             setup, API list, ER summary, ML report
 ```
 
 ## Quick start
-See [docs/setup.md](docs/setup.md). In short:
+Full details in [docs/setup.md](docs/setup.md).
+
+**1. Backend** (Python 3.12, uv). API at http://localhost:8000, Swagger at `/docs`.
 ```powershell
-cd backend; .venv\Scripts\python -m scripts.seed_demo; .venv\Scripts\python -m uvicorn app.main:app --reload
-cd admin-dashboard; npm install; npm run dev
+cd backend
+uv venv --python 3.12 .venv; uv pip install --python .venv -r requirements.txt
+copy .env.example .env          # set FIRST_ADMIN_EMAIL / FIRST_ADMIN_PASSWORD, SECRET_KEY
+.venv\Scripts\python -m uvicorn app.main:app
+.venv\Scripts\python -m pytest -q   # tests
 ```
+Background simulator: `SIMULATOR_AUTORUN=true` in `.env` (or the switch in Settings). Manual: "Simulate 1 hour" in Dustbins, or `POST /fill-levels/simulate`.
+
+**2. Admin dashboard** (Node 20+). http://localhost:5173, sign in with the first admin.
+```powershell
+cd admin-dashboard
+copy .env.example .env          # VITE_API_URL=http://localhost:8000
+npm install; npm run dev        # npm run build for production
+```
+
+**3. Driver app** (Flutter). Open `driver-app/` in Android Studio, start an emulator, press Run.
+The default API URL is `http://10.0.2.2:8000` (the PC from the emulator); change it with the server icon on the login screen.
+```powershell
+cd driver-app
+flutter pub get; flutter run     # flutter test, flutter analyze
+```
+Driver logins are created by the admin: Drivers > Add driver > Create login.
 
 ## Docs
 - [Setup and running](docs/setup.md)
