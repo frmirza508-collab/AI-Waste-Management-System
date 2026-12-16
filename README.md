@@ -1,6 +1,6 @@
 # AI-Based Zero Touched Management System for Waste Management
 
-Final year project: FastAPI backend, React admin dashboard and a Flutter driver app (Android).
+Final year project: FastAPI backend, React admin dashboard and a Flutter driver app (Android and iPhone).
 
 **No demo data.** The database starts with only the first admin (from `backend/.env`). Everything else is entered through the apps. Dustbin fill levels are **simulated** from each dustbin's accumulation rate and are labelled "Simulated" in the UI.
 
@@ -11,6 +11,14 @@ Final year project: FastAPI backend, React admin dashboard and a Flutter driver 
 | Route optimisation | Google OR-Tools (an optimisation solver, not ML). Haversine distances, Google Maps optional |
 | Dashboard | React 19, Vite, TypeScript, Tailwind CSS 4, React Router, TanStack Query, Axios, lucide icons, Recharts, Leaflet (OpenStreetMap) |
 | Driver app | Flutter (Android Studio / emulator), http, shared_preferences |
+
+## Team
+| Member | Part of the project |
+|---|---|
+| Fazal Raheem | Backend: login and roles, drivers, vehicles, dustbins, fill levels, collection tasks, sensor devices, deployment |
+| Minahil | AI and planning: synthetic dataset, Random Forest driver allocation, fill forecast, OR-Tools routes, emergencies, reports, documentation |
+| Eman Idrees | Admin dashboard: design system, maps, 3D bin view, night mode, all admin screens |
+| Nofal | Driver app: Flutter app, live map home, tasks and routes, emergencies, app icon, Android and iPhone builds |
 
 ## How it works
 1. Dustbin fill levels are **simulated**. There is no IoT or camera. Each bin grows by its accumulation rate (% per hour). The simulator runs in the background (switch it on in Settings) or by the "Simulate 1 hour" button.
@@ -68,6 +76,10 @@ flutter build apk --release
 ```
 On a real phone, open the server icon on the login screen and enter the backend URL
 (the deployed API, or `http://<PC-Wi-Fi-IP>:8000` with uvicorn started using `--host 0.0.0.0`).
+
+**iPhone:** GitHub builds it on every driver-app change. Download `ZeroTouch-Driver-iPhone.ipa` from
+[Releases](https://github.com/frmirza508-collab/AI-Waste-Management-System/releases/latest) and install it with
+Sideloadly and a free Apple ID ([docs/ios.md](docs/ios.md)).
 
 ## Google Maps (optional, needs your own key)
 Everything works without a key: maps use OpenStreetMap and the place search uses OpenStreetMap search.
