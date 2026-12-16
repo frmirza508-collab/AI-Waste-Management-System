@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../api.dart';
+import '../fx.dart';
 import '../theme.dart';
 import '../widgets.dart';
 import 'forgot_password_screen.dart';
@@ -78,74 +79,111 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
+    final short = MediaQuery.sizeOf(context).height < 640;
     return Scaffold(
-      backgroundColor: AppColors.surface,
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(Gap.xl, Gap.lg, Gap.xl, Gap.xl),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 420),
-              child: AutofillGroup(
-                child: Form(
-                  key: _form,
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      backgroundColor: AppColors.night,
+      body: Column(children: [
+        // hero: the street, which tilts in 3D when dragged
+        SizedBox(
+          height: short ? 230 : 300,
+          child: Tilt3D(
+            builder: (context, tilt) => Stack(fit: StackFit.expand, children: [
+              CityScene(tilt: tilt * 14),
+              SafeArea(
+                bottom: false,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(Gap.xl, Gap.md, Gap.sm, 0),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Row(children: [
-                      const Expanded(child: BrandMark()),
+                      const Expanded(child: BrandMark(onDark: true)),
                       IconButton(
                         tooltip: 'Server settings',
+                        color: Colors.white70,
                         icon: const Icon(Icons.dns_outlined),
                         onPressed: _busy ? null : _openServerSettings,
                       ),
                     ]),
-                    const SizedBox(height: Gap.xxl),
-                    Text('Sign in', style: t.headlineSmall),
-                    const SizedBox(height: Gap.xs),
-                    Text('Use the driver account the admin created for you.', style: t.bodyMedium),
-                    const SizedBox(height: Gap.xl),
-                    TextFormField(
-                      controller: _email,
-                      keyboardType: TextInputType.emailAddress,
-                      autofillHints: const [AutofillHints.email],
-                      textInputAction: TextInputAction.next,
-                      decoration: const InputDecoration(labelText: 'Email'),
-                      validator: (v) => (v == null || !v.contains('@')) ? 'Enter your email' : null,
-                    ),
                     const SizedBox(height: Gap.lg),
-                    PasswordField(
-                      controller: _password,
-                      label: 'Password',
-                      autofill: const [AutofillHints.password],
-                      onSubmitted: (_) => _submit(),
-                    ),
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: TextButton(onPressed: _busy ? null : _openForgot, child: const Text('Forgot password?')),
-                    ),
-                    if (_error != null) ...[
-                      ErrorBanner(_error!, title: _errorTitle),
-                      const SizedBox(height: Gap.lg),
-                    ],
-                    BusyButton(label: 'Sign in', busy: _busy, onPressed: _submit),
-                    const SizedBox(height: Gap.xl),
-                    const Divider(),
-                    const SizedBox(height: Gap.sm),
-                    TextButton(
-                      onPressed: _busy ? null : _openRegister,
-                      child: const Text('New driver? Create an account'),
-                    ),
-                    Text(
-                      'Server: ${Api.instance.baseUrl}',
-                      textAlign: TextAlign.center,
-                      style: t.bodySmall,
+                    Reveal(
+                      child: Text('Bins emptied\nbefore they overflow.',
+                          style: t.headlineSmall?.copyWith(color: Colors.white, fontSize: short ? 24 : 28, height: 1.08)),
                     ),
                   ]),
+                ),
+              ),
+            ]),
+          ),
+        ),
+        // the form slides up over the street
+        Expanded(
+          child: Reveal(
+            delay: const Duration(milliseconds: 120),
+            offset: 60,
+            child: Container(
+              width: double.infinity,
+              decoration: const BoxDecoration(
+                color: AppColors.surface,
+                borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+              ),
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(Gap.xl, Gap.xl, Gap.xl, Gap.xl),
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 420),
+                    child: AutofillGroup(
+                      child: Form(
+                        key: _form,
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                          Text('Sign in', style: t.headlineSmall),
+                          const SizedBox(height: Gap.xs),
+                          Text('Use the driver account the admin created for you.', style: t.bodyMedium),
+                          const SizedBox(height: Gap.xl),
+                          TextFormField(
+                            controller: _email,
+                            keyboardType: TextInputType.emailAddress,
+                            autofillHints: const [AutofillHints.email],
+                            textInputAction: TextInputAction.next,
+                            decoration: const InputDecoration(labelText: 'Email', prefixIcon: Icon(Icons.mail_outline)),
+                            validator: (v) => (v == null || !v.contains('@')) ? 'Enter your email' : null,
+                          ),
+                          const SizedBox(height: Gap.lg),
+                          PasswordField(
+                            controller: _password,
+                            label: 'Password',
+                            autofill: const [AutofillHints.password],
+                            onSubmitted: (_) => _submit(),
+                          ),
+                          Align(
+                            alignment: Alignment.centerRight,
+                            child: TextButton(onPressed: _busy ? null : _openForgot, child: const Text('Forgot password?')),
+                          ),
+                          AnimatedSize(
+                            duration: const Duration(milliseconds: 220),
+                            curve: Curves.easeOutCubic,
+                            child: _error == null
+                                ? const SizedBox(width: double.infinity)
+                                : Padding(
+                                    padding: const EdgeInsets.only(bottom: Gap.lg),
+                                    child: ErrorBanner(_error!, title: _errorTitle),
+                                  ),
+                          ),
+                          BusyButton(label: 'Sign in', busy: _busy, onPressed: _submit),
+                          const SizedBox(height: Gap.lg),
+                          TextButton(
+                            onPressed: _busy ? null : _openRegister,
+                            child: const Text('New driver? Create an account'),
+                          ),
+                          Text('Server: ${Api.instance.baseUrl}', textAlign: TextAlign.center, style: t.bodySmall),
+                        ]),
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ),
           ),
         ),
-      ),
+      ]),
     );
   }
 }

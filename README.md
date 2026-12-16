@@ -69,6 +69,19 @@ flutter build apk --release
 On a real phone, open the server icon on the login screen and enter the backend URL
 (the deployed API, or `http://<PC-Wi-Fi-IP>:8000` with uvicorn started using `--host 0.0.0.0`).
 
+## Google Maps (optional, needs your own key)
+Everything works without a key: maps use OpenStreetMap and the place search uses OpenStreetMap search.
+With a Google key (Google Cloud > APIs: Maps JavaScript API, Maps SDK for Android, Places API (New)):
+
+| Where | Put the key | What it turns on |
+|---|---|---|
+| Admin dashboard | `VITE_GOOGLE_MAPS_API_KEY=...` in `admin-dashboard/.env` | Google map tiles and Google Places autocomplete in every map search box |
+| Driver app | `MAPS_API_KEY=...` in `driver-app/android/local.properties`, and build with `--dart-define=MAPS_API_KEY=...` | In-app Google map on the Route tab and Google place search |
+| Backend | `GOOGLE_MAPS_API_KEY=...` in `backend/.env` | Real road distances and the road-following route line |
+
+The "Start navigation in Google Maps" buttons in the driver app never need a key.
+Keys stay out of git (`.env` and `local.properties` are ignored). Restrict each key to its app in Google Cloud.
+
 ## Deploy (Render)
 `render.yaml` creates the API, a free PostgreSQL database and the dashboard as a static site.
 1. Push this repo to GitHub.

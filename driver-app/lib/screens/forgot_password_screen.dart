@@ -79,7 +79,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                   padding: const EdgeInsets.all(Gap.md),
                   decoration: BoxDecoration(
                     color: AppColors.brandTint,
-                    border: Border.all(color: const Color(0xFFA7F3D0)),
+                    border: Border.all(color: AppColors.brandLine),
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Text(_notice!, style: const TextStyle(color: AppColors.brandDark)),

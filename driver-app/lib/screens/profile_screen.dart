@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../api.dart';
+import '../fx.dart';
 import '../models.dart';
 import '../theme.dart';
 import '../widgets.dart';
@@ -96,56 +97,79 @@ class _ProfileScreenState extends State<ProfileScreen> {
         return RefreshIndicator(
           onRefresh: _refresh,
           child: ListView(padding: const EdgeInsets.fromLTRB(Gap.lg, Gap.lg, Gap.lg, Gap.xxl), children: [
-            // identity
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(Gap.lg),
-                child: Row(children: [
-                  CircleAvatar(
-                    radius: 26,
-                    backgroundColor: AppColors.brandTint,
-                    foregroundColor: AppColors.brandDark,
-                    child: Text(_initials(p.name), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
-                  ),
-                  const SizedBox(width: Gap.lg),
-                  Expanded(
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(p.name, style: Theme.of(context).textTheme.titleMedium),
-                      const SizedBox(height: 2),
-                      Text(email, style: Theme.of(context).textTheme.bodySmall, overflow: TextOverflow.ellipsis),
-                      if (p.code != null) ...[
-                        const SizedBox(height: Gap.xs),
-                        Text(p.code!, style: const TextStyle(fontFamily: 'monospace', fontSize: 13, fontWeight: FontWeight.w600)),
-                      ],
+            // hero: who is signed in, on the same street as the login screen; drag it to tilt
+            Reveal(
+              child: SizedBox(
+                height: 196,
+                child: Tilt3D(
+                  maxAngle: 0.12,
+                  builder: (context, tilt) => ClipRRect(
+                    borderRadius: BorderRadius.circular(20),
+                    child: Stack(fit: StackFit.expand, children: [
+                      Opacity(opacity: 0.9, child: CityScene(tilt: tilt * 12)),
+                      const DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [Color(0xF20A1530), Color(0x660A1530), Color(0x000A1530)],
+                            stops: [0, 0.55, 1],
+                          ),
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.all(Gap.lg),
+                        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Container(
+                            padding: const EdgeInsets.all(2.5),
+                            decoration: const BoxDecoration(color: AppColors.sun, shape: BoxShape.circle),
+                            child: CircleAvatar(
+                              radius: 25,
+                              backgroundColor: AppColors.night,
+                              foregroundColor: Colors.white,
+                              child: Text(_initials(p.name), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+                            ),
+                          ),
+                          const SizedBox(width: Gap.md),
+                          Expanded(
+                            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                              Text(p.name,
+                                  style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w800, letterSpacing: -0.3)),
+                              const SizedBox(height: 2),
+                              Text(email, style: const TextStyle(color: Color(0xCCBFDBFE), fontSize: 13), overflow: TextOverflow.ellipsis),
+                              if (p.code != null) ...[
+                                const SizedBox(height: Gap.sm),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                  decoration: BoxDecoration(color: const Color(0x33FACC15), borderRadius: BorderRadius.circular(6)),
+                                  child: Text(p.code!,
+                                      style: const TextStyle(
+                                          color: AppColors.sunSoft, fontFamily: 'monospace', fontSize: 12.5, fontWeight: FontWeight.w700)),
+                                ),
+                              ],
+                            ]),
+                          ),
+                        ]),
+                      ),
                     ]),
                   ),
-                ]),
+                ),
               ),
             ),
 
-            // availability: the main Sprint 1 action
+            // availability: the main Sprint 1 action, a big switch that answers with colour and motion
             const SizedBox(height: Gap.lg),
-            Card(
-              color: onDuty ? AppColors.brandTint : null,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(8),
-                side: BorderSide(color: onDuty ? const Color(0xFFA7F3D0) : AppColors.line),
-              ),
-              child: SwitchListTile(
-                contentPadding: const EdgeInsets.symmetric(horizontal: Gap.lg, vertical: Gap.xs),
-                title: Text(onDuty ? 'On duty' : busy ? 'Busy' : 'Off duty',
-                    style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16)),
-                subtitle: Text(busy
-                    ? 'Set by the system during an open emergency. The admin will clear it.'
-                    : onDuty
-                        ? 'You can receive collection tasks.'
-                        : 'Switch on when you start your shift.'),
-                value: onDuty,
-                onChanged: _saving || busy ? null : _setOnDuty,
+            Reveal(
+              delay: const Duration(milliseconds: 90),
+              child: _DutySwitch(
+                onDuty: onDuty,
+                busy: busy,
+                saving: _saving,
+                onChanged: _setOnDuty,
               ),
             ),
 
-            Section(title: 'Details', children: [
+            Reveal(delay: const Duration(milliseconds: 160), child: Section(title: 'Details', children: [
               _Info(icon: Icons.phone_outlined, label: 'Phone', value: p.phone ?? 'Not set'),
               _Info(icon: Icons.local_shipping_outlined, label: 'Vehicle', value: p.vehicle ?? 'No vehicle assigned'),
               ListTile(
@@ -157,9 +181,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 trailing: const Icon(Icons.chevron_right),
                 onTap: _saving ? null : _shareLocation,
               ),
-            ]),
+            ])),
 
-            Section(title: 'Account', children: [
+            Reveal(delay: const Duration(milliseconds: 230), child: Section(title: 'Account', children: [
               ListTile(
                 leading: const Icon(Icons.lock_outline),
                 title: const Text('Change password'),
@@ -171,7 +195,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 title: const Text('Log out', style: TextStyle(color: AppColors.danger, fontWeight: FontWeight.w500)),
                 onTap: _confirmLogout,
               ),
-            ]),
+            ])),
             const SizedBox(height: Gap.lg),
             Text('Server: $apiUrl', textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodySmall),
           ]),
@@ -196,6 +220,92 @@ class _Info extends StatelessWidget {
       leading: Icon(icon),
       title: Text(label, style: Theme.of(context).textTheme.bodySmall),
       subtitle: Text(value, style: const TextStyle(fontSize: 15, color: AppColors.ink)),
+    );
+  }
+}
+
+/// Big on-duty switch: the whole card changes colour and the knob slides, so the state is obvious at a glance.
+class _DutySwitch extends StatelessWidget {
+  const _DutySwitch({required this.onDuty, required this.busy, required this.saving, required this.onChanged});
+  final bool onDuty;
+  final bool busy;
+  final bool saving;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    const dur = Duration(milliseconds: 380);
+    final enabled = !saving && !busy;
+    final title = onDuty ? 'On duty' : busy ? 'Busy' : 'Off duty';
+    final text = busy
+        ? 'Set by the system during an open emergency. The admin will clear it.'
+        : onDuty
+            ? 'You can receive collection tasks.'
+            : 'Switch on when you start your shift.';
+    return Semantics(
+      toggled: onDuty,
+      enabled: enabled,
+      label: 'On duty',
+      child: GestureDetector(
+        onTap: enabled ? () => onChanged(!onDuty) : null,
+        child: AnimatedContainer(
+          duration: dur,
+          curve: Curves.easeOutCubic,
+          padding: const EdgeInsets.all(Gap.lg),
+          decoration: BoxDecoration(
+            color: onDuty ? AppColors.brand : AppColors.surface,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: onDuty ? AppColors.brand : AppColors.line),
+            boxShadow: onDuty
+                ? const [BoxShadow(color: Color(0x551D4ED8), blurRadius: 24, offset: Offset(0, 10))]
+                : const [],
+          ),
+          child: Row(children: [
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                AnimatedDefaultTextStyle(
+                  duration: dur,
+                  style: TextStyle(
+                      fontSize: 20, fontWeight: FontWeight.w800, letterSpacing: -0.3, color: onDuty ? Colors.white : AppColors.ink),
+                  child: Text(title),
+                ),
+                const SizedBox(height: 2),
+                AnimatedDefaultTextStyle(
+                  duration: dur,
+                  style: TextStyle(fontSize: 13.5, height: 1.35, color: onDuty ? const Color(0xE6DBEAFE) : AppColors.body),
+                  child: Text(text),
+                ),
+              ]),
+            ),
+            const SizedBox(width: Gap.md),
+            AnimatedContainer(
+              duration: dur,
+              curve: Curves.easeOutBack,
+              width: 64,
+              height: 36,
+              padding: const EdgeInsets.all(4),
+              decoration: BoxDecoration(
+                color: onDuty ? const Color(0x40FFFFFF) : const Color(0xFFE2E8F0),
+                borderRadius: BorderRadius.circular(18),
+              ),
+              alignment: onDuty ? Alignment.centerRight : Alignment.centerLeft,
+              child: Container(
+                width: 28,
+                height: 28,
+                decoration: BoxDecoration(
+                  color: onDuty ? AppColors.sun : Colors.white,
+                  shape: BoxShape.circle,
+                  boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 4, offset: Offset(0, 1))],
+                ),
+                child: saving
+                    ? const Padding(padding: EdgeInsets.all(7), child: CircularProgressIndicator(strokeWidth: 2))
+                    : Icon(onDuty ? Icons.local_shipping : Icons.power_settings_new,
+                        size: 16, color: onDuty ? AppColors.night : AppColors.muted),
+              ),
+            ),
+          ]),
+        ),
+      ),
     );
   }
 }

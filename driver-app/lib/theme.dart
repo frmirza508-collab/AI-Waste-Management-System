@@ -1,16 +1,21 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Same palette as the admin dashboard (planned with ui-ux-pro-max):
-/// one brand colour (emerald 700) on slate neutrals, status colours only for status.
+/// Same palette as the admin dashboard: electric blue on deep navy, sunshine yellow for the one
+/// primary action on dark surfaces. Status colours (sky, amber, red) are used only for fill status.
 class AppColors {
-  static const brand = Color(0xFF047857); // 5.5:1 on white
-  static const brandDark = Color(0xFF065F46);
-  static const brandTint = Color(0xFFECFDF5);
+  static const brand = Color(0xFF1D4ED8); // blue 700, 6.7:1 on white
+  static const brandDark = Color(0xFF1E40AF);
+  static const brandTint = Color(0xFFEFF6FF);
+  static const brandLine = Color(0xFFBFDBFE);
+  static const night = Color(0xFF0A1530); // hero surfaces
+  static const night2 = Color(0xFF16295A);
+  static const sun = Color(0xFFFACC15); // main action on dark
+  static const sunSoft = Color(0xFFFEF08A);
   static const ink = Color(0xFF0F172A); // slate 900
   static const body = Color(0xFF334155); // slate 700
   static const muted = Color(0xFF64748B); // slate 500
   static const line = Color(0xFFE2E8F0); // slate 200
-  static const canvas = Color(0xFFF4F6F5);
+  static const canvas = Color(0xFFF5F7FB);
   static const surface = Colors.white;
   static const danger = Color(0xFFB91C1C);
   static const dangerTint = Color(0xFFFEF2F2);
@@ -32,14 +37,14 @@ ThemeData buildTheme() {
     onSurface: AppColors.ink,
     error: AppColors.danger,
   );
-  const radius = BorderRadius.all(Radius.circular(8));
+  const radius = BorderRadius.all(Radius.circular(12));
   final base = ThemeData(useMaterial3: true, colorScheme: scheme);
   final text = base.textTheme.apply(bodyColor: AppColors.ink, displayColor: AppColors.ink);
 
   return base.copyWith(
     scaffoldBackgroundColor: AppColors.canvas,
     textTheme: text.copyWith(
-      headlineSmall: text.headlineSmall?.copyWith(fontSize: 22, fontWeight: FontWeight.w600, letterSpacing: -0.2),
+      headlineSmall: text.headlineSmall?.copyWith(fontSize: 26, fontWeight: FontWeight.w800, letterSpacing: -0.6),
       titleMedium: text.titleMedium?.copyWith(fontSize: 16, fontWeight: FontWeight.w600),
       bodyMedium: text.bodyMedium?.copyWith(fontSize: 14, color: AppColors.body, height: 1.45),
       bodySmall: text.bodySmall?.copyWith(fontSize: 12.5, color: AppColors.muted),

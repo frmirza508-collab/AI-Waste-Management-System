@@ -83,6 +83,7 @@ class _PasswordFieldState extends State<PasswordField> {
       decoration: InputDecoration(
         labelText: widget.label,
         helperText: widget.helper,
+        prefixIcon: const Icon(Icons.lock_outline),
         suffixIcon: IconButton(
           tooltip: _hide ? 'Show password' : 'Hide password',
           icon: Icon(_hide ? Icons.visibility_outlined : Icons.visibility_off_outlined),
@@ -115,21 +116,23 @@ class BusyButton extends StatelessWidget {
 
 /// App mark used on the sign-in screens.
 class BrandMark extends StatelessWidget {
-  const BrandMark({super.key});
+  const BrandMark({super.key, this.onDark = false});
+  final bool onDark;
 
   @override
   Widget build(BuildContext context) {
     return Row(children: [
       Container(
-        width: 36,
-        height: 36,
-        decoration: BoxDecoration(color: AppColors.brand, borderRadius: BorderRadius.circular(8)),
-        child: const Icon(Icons.delete_outline, color: Colors.white, size: 20),
+        width: 38,
+        height: 38,
+        decoration: BoxDecoration(color: onDark ? AppColors.sun : AppColors.brand, borderRadius: BorderRadius.circular(10)),
+        child: Icon(Icons.delete_outline, color: onDark ? AppColors.night : Colors.white, size: 21),
       ),
       const SizedBox(width: Gap.md),
-      const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('Zero Touch', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 15, color: AppColors.ink)),
-        Text('Driver app', style: TextStyle(fontSize: 12, color: AppColors.muted)),
+      Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('Zero Touch',
+            style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: onDark ? Colors.white : AppColors.ink)),
+        Text('Driver app', style: TextStyle(fontSize: 12, color: onDark ? const Color(0xB3BFDBFE) : AppColors.muted)),
       ]),
     ]);
   }

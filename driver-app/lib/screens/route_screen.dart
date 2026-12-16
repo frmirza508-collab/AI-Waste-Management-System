@@ -1,13 +1,13 @@
-import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../api.dart';
 import '../models.dart';
+import '../route_map.dart';
 import '../widgets.dart';
 
-/// The optimised route the admin generated (OR-Tools). Map tiles: OpenStreetMap;
-/// turn-by-turn navigation: Google Maps (button at the bottom).
+/// The optimised route the admin generated (OR-Tools). In-app map: Google Maps when built with a key,
+/// OpenStreetMap otherwise; turn-by-turn navigation: Google Maps app (button at the bottom).
 class RouteScreen extends StatefulWidget {
   const RouteScreen({super.key});
 
@@ -60,39 +60,13 @@ class _RouteScreenState extends State<RouteScreen> {
     // road path from Google when the backend has a key; otherwise straight lines between the stops
     final line = route.path.isNotEmpty ? [for (final p in route.path) LatLng(p[0], p[1])] : [start, ...stops, start];
 
-    Widget dot(String text, Color color) => Container(
-          alignment: Alignment.center,
-          decoration: BoxDecoration(color: color, shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 2)),
-          child: Text(text, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12)),
-        );
-
     return Column(children: [
       SizedBox(
         height: 320,
-        child: FlutterMap(
-          options: MapOptions(
-            initialCameraFit: CameraFit.bounds(bounds: LatLngBounds.fromPoints([start, ...stops]), padding: const EdgeInsets.all(40)),
-          ),
-          children: [
-            TileLayer(
-              urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-              userAgentPackageName: 'com.fyp.wastemanagement.driver_app',
-            ),
-            PolylineLayer(polylines: [Polyline(points: line, strokeWidth: 4, color: Colors.blue.shade600)]),
-            MarkerLayer(markers: [
-              Marker(point: start, width: 28, height: 28, child: dot('S', const Color(0xFF0F172A))),
-              for (final s in route.stops)
-                Marker(point: LatLng(s.latitude, s.longitude), width: 28, height: 28, child: dot('${s.sequence}', brandGreen)),
-            ]),
-            Align(
-              alignment: Alignment.bottomRight,
-              child: Container(
-                color: Colors.white70,
-                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-                child: const Text('© OpenStreetMap contributors', style: TextStyle(fontSize: 10)),
-              ),
-            ),
-          ],
+        child: RouteMap(
+          start: start,
+          stops: [for (final s in route.stops) RouteMapStop(LatLng(s.latitude, s.longitude), '${s.sequence}')],
+          line: line,
         ),
       ),
       Padding(
