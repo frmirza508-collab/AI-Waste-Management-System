@@ -98,4 +98,4 @@ Free Render services sleep when idle, so the first request after a pause takes a
 - [ER summary](docs/er_summary.md)
 - [ML report](docs/ml_report.md)
 - [Smart-bin device: auto-registration with GPS, ESP32 sketch](docs/device.md)
-- [Driver app on iPhone (TestFlight) and Android (APK)](docs/ios.md)
+- [Driver app on iPhone (free Sideloadly or TestFlight) and Android (APK)](docs/ios.md)

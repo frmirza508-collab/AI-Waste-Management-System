@@ -1,10 +1,30 @@
-# Driver app on iPhone (TestFlight) and Android (APK)
+# Driver app on iPhone and Android
 
-An iPhone app cannot be built on Windows, and an iPhone only installs apps that Apple has signed.
-So the iPhone build runs on a cloud Mac (Codemagic), is signed with your Apple Developer account,
-and your teammates install it from **TestFlight** (Apple's official app for test builds).
+An iPhone app cannot be built on Windows, and an iPhone only installs apps that are signed with an Apple ID.
+There are two ways: free (below) or paid TestFlight (further down).
 
-## What you need
+## Free: unsigned build + Sideloadly (no paid Apple account)
+Limits of a free Apple ID: the app stops opening after **7 days** (install it again, it takes a minute),
+and one Apple ID can have at most 3 such apps on a phone. Fine for a demo and the submission.
+
+1. **Build (once per change)**: push the project to GitHub. On GitHub open *Actions* → **iOS app (unsigned)** →
+   *Run workflow*. After ~15 minutes, open the finished run and download the artifact **ZeroTouch-Driver-iPhone**
+   (a zip with `ZeroTouch-Driver-unsigned.ipa` inside). GitHub's macOS runner is free within the monthly minutes
+   (a public repository has no limit).
+2. **Install, on any Windows PC** (each iPhone owner can do this, or you with their phone):
+   - Install **iTunes** (the version from apple.com, not the Microsoft Store one) and **Sideloadly** (sideloadly.io).
+   - Connect the iPhone with a cable, unlock it, tap *Trust this computer*.
+   - Open Sideloadly, drag in the .ipa, type the phone owner's **own Apple ID**, click *Start*.
+     (Use a separate free Apple ID if you prefer not to type your main one into a third-party tool.)
+   - On the iPhone: *Settings → General → VPN & Device Management* → tap the Apple ID → *Trust*.
+   - iOS 16+: *Settings → Privacy & Security → Developer Mode* → on, restart the phone.
+3. After 7 days: connect again and press *Start* in Sideloadly (data in the app is kept).
+
+## Paid: TestFlight (Apple Developer account, $99/year)
+No 7-day limit; teammates install from the **TestFlight** app with an email invite. The build runs on a cloud Mac
+(Codemagic, `codemagic.yaml`) and is signed with the developer account.
+
+### What you need
 | Thing | Why | Cost |
 |---|---|---|
 | Apple Developer Program account | signs the app; a free Apple ID cannot share an app | $99 / year; approval can take 1-2 days |
@@ -12,7 +32,7 @@ and your teammates install it from **TestFlight** (Apple's official app for test
 | Codemagic account (sign in with GitHub) | cloud Mac that builds the iPhone app | free tier: 500 build minutes a month |
 | Backend reachable from the internet | the phones are not on your PC; see "Deploy (Render)" in README | Render free tier |
 
-## One-time setup
+### One-time setup
 1. **Apple**: enrol at developer.apple.com/programs. Then in App Store Connect (appstoreconnect.apple.com):
    - *Apps* → **+** → New app: platform iOS, name *Zero Touch Driver*, bundle ID `com.fyp.wastemanagement.driverApp`
      (register it under *Certificates, Identifiers & Profiles → Identifiers* if it is not in the list), SKU `zt-driver`.
@@ -26,7 +46,7 @@ and your teammates install it from **TestFlight** (Apple's official app for test
 3. Push the project to GitHub, then in Codemagic start the workflow **Driver app - iOS to TestFlight**.
    About 15-20 minutes later the build shows up in App Store Connect → TestFlight.
 
-## Your iPhone teammates
+### Your iPhone teammates (TestFlight)
 1. App Store Connect → *Users and Access* → add each teammate (role: Developer or Marketing is enough).
 2. TestFlight → *Internal Testing* → create a group, add them. No Apple review is needed for internal testers.
 3. They get an email, install the **TestFlight** app from the App Store, tap *Accept*, then *Install*.

@@ -1,0 +1,35 @@
+# Free iPhone build: GitHub's macOS runner builds the driver app WITHOUT signing (no paid Apple account).
+# Download the .ipa from the run's "Artifacts", then install it with Sideloadly and a free Apple ID (docs/ios.md).
+# Run it from the Actions tab: "iOS app (unsigned)" -> Run workflow.
+name: iOS app (unsigned)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: driver-app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.50.1
+          cache: true
+      - run: flutter pub get
+      - name: Build (no code signing)
+        run: flutter build ios --release --no-codesign
+      - name: Pack .ipa
+        run: |
+          mkdir -p Payload
+          cp -R build/ios/iphoneos/Runner.app Payload/
+          zip -qr ZeroTouch-Driver-unsigned.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ZeroTouch-Driver-iPhone
+          path: driver-app/ZeroTouch-Driver-unsigned.ipa
+          retention-days: 30
