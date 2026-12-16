@@ -6,6 +6,8 @@ export const TOKEN_KEY = 'wm_token'
  *  changes; scripts/go_public.py keeps the current one in server.json on GitHub, like the driver app reads it. */
 const ON_PAGES = window.location.hostname.endsWith('github.io')
 const SERVER_INFO = 'https://raw.githubusercontent.com/frmirza508-collab/AI-Waste-Management-System/main/server.json'
+const SERVER_INFO_API =
+  'https://api.github.com/repos/frmirza508-collab/AI-Waste-Management-System/contents/server.json?ref=main'
 const FOUND_KEY = 'wm_api_found'
 
 export const api = axios.create({
@@ -17,7 +19,14 @@ export const api = axios.create({
 /** Reads server.json; returns the API address, or null when GitHub cannot be reached. */
 async function findServer(): Promise<string | null> {
   try {
-    const res = await fetch(`${SERVER_INFO}?t=${Date.now()}`, { cache: 'no-store' })
+    // the GitHub API has a new link at once (60 lookups an hour per network); raw.githubusercontent.com can
+    // hand out the old copy for up to 5 minutes, so it is only the fallback
+    const t = Date.now()
+    let res = await fetch(`${SERVER_INFO_API}&t=${t}`, {
+      cache: 'no-store',
+      headers: { Accept: 'application/vnd.github.raw' },
+    }).catch(() => null)
+    if (!res?.ok) res = await fetch(`${SERVER_INFO}?t=${t}`, { cache: 'no-store' })
     if (!res.ok) return null
     const url = ((await res.json()) as { api?: string }).api?.trim().replace(/\/+$/, '')
     if (!url) return null
