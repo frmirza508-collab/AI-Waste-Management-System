@@ -123,7 +123,7 @@ cd driver-app; flutter build web --release --base-href=/driver/; cd ..
 Copy-Item -Recurse -Force driver-app\build\web admin-dashboard\dist\driver
 backend\.venv\Scripts\python scripts\go_public.py
 ```
-`go_public.py` opens a free [localhost.run](https://localhost.run) tunnel and writes the link to `server.json`
+`go_public.py` opens a free [serveo](https://serveo.net) tunnel (or [localhost.run](https://localhost.run) when serveo is down) and writes the link to `server.json`
 on GitHub. The driver app (Android, iPhone) reads that file when it starts, so phones connect by themselves;
 the link changes now and then and the app follows it. Before sharing the link, make sure `backend/.env` has its
 own `SECRET_KEY`, `DEV_RETURN_RESET_TOKEN=false` and an admin password that is not the public example.

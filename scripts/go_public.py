@@ -6,9 +6,10 @@ What it does:
   1. starts the backend on port 8000 (if it is not running yet)
   2. serves the admin dashboard on port 4173: dashboard at /, the API at /api, the driver web app at /driver/
      (build them first: see "Public link" in README.md)
-  3. opens a free localhost.run tunnel over ssh (https://<random>.lhr.life); no download, no account
-  4. writes the link to server.json and pushes it to GitHub, again whenever localhost.run rotates the link;
+  3. opens a free tunnel over ssh: serveo.net (fast), or localhost.run if serveo is down; no download, no account
+  4. writes the link to server.json and pushes it to GitHub, again whenever the link changes;
      the driver app reads that file, so phones connect by themselves
+Free serveo links show a one-time "Continue to Site" page in browsers; the apps are not affected.
 Keep this window open and the PC awake; Ctrl+C stops everything.
 """
 import json
@@ -24,7 +25,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 BACKEND = ROOT / "backend"
 DASHBOARD = ROOT / "admin-dashboard"
-LINK = re.compile(r"https://[a-z0-9]+\.(?:app\.)?lhr\.life")
+SSH = ["ssh", "-o", "StrictHostKeyChecking=accept-new", "-o", "ServerAliveInterval=30", "-o", "ExitOnForwardFailure=yes"]
+TUNNELS = [  # (ssh arguments, pattern of the public link it prints)
+    (["-R", "80:localhost:4173", "serveo.net"], re.compile(r"https://[a-z0-9-]+\.serveousercontent\.com")),
+    (["-R", "80:localhost:4173", "nokey@localhost.run"], re.compile(r"https://[a-z0-9]+\.(?:app\.)?lhr\.life")),
+]
 # authored as the deployment owner (see README > Team)
 GIT_AUTHOR = ["-c", "user.name=Fazal Raheem", "-c", "user.email=286319749+frmirza508-collab@users.noreply.github.com"]
 
@@ -77,19 +82,22 @@ def main() -> None:
         if not wait_for("http://localhost:4173/", 60):
             sys.exit("the dashboard server did not start")
 
-    print("opening the public link (localhost.run) ...", flush=True)
-    current = None
+    current, choice = None, 0
     try:
-        while True:  # reconnect if the ssh session drops
-            ssh = subprocess.Popen(["ssh", "-o", "StrictHostKeyChecking=accept-new", "-o", "ServerAliveInterval=30",
-                                    "-o", "ExitOnForwardFailure=yes", "-R", "80:localhost:4173", "nokey@localhost.run"],
-                                   stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
-                                   text=True, errors="replace")
+        while True:  # reconnect if the ssh session drops; move to the next service if one gives no link
+            args, pattern = TUNNELS[choice]
+            print("opening the public link via", args[-1], "...", flush=True)
+            ssh = subprocess.Popen(SSH + args, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                   stdin=subprocess.DEVNULL, text=True, errors="replace")
+            got_link = False
             for line in ssh.stdout:
-                for link in LINK.findall(line):
+                for link in pattern.findall(line):
+                    got_link = True
                     if link != current:
                         current = link
                         publish(link)
+            if not got_link:
+                choice = (choice + 1) % len(TUNNELS)
             print("tunnel closed, reconnecting in 5 s ...", flush=True)
             time.sleep(5)
     except KeyboardInterrupt:
