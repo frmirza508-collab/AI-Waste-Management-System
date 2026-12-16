@@ -128,8 +128,10 @@ on GitHub. The driver app (Android, iPhone) reads that file when it starts, so p
 the link changes now and then and the app follows it. Before sharing the link, make sure `backend/.env` has its
 own `SECRET_KEY`, `DEV_RETURN_RESET_TOKEN=false` and an admin password that is not the public example.
 
-The driver web app also has a fixed address on GitHub Pages (branch `gh-pages`), which finds the server from
-`server.json` too: https://frmirza508-collab.github.io/AI-Waste-Management-System/ . On an iPhone open it in
+The admin dashboard and the driver web app also have fixed addresses on GitHub Pages (branch `gh-pages`).
+Dashboard: https://frmirza508-collab.github.io/AI-Waste-Management-System/admin/ (build with `npm run build:pages`,
+copy `dist-pages` to `admin/` and its index.html to `404.html`). Both find the server from `server.json`.
+The driver web app: https://frmirza508-collab.github.io/AI-Waste-Management-System/ . On an iPhone open it in
 Safari and use Share > Add to Home Screen; it keeps working when the tunnel link changes. To update it, build with
 `flutter build web --release --base-href=/AI-Waste-Management-System/` and push `build/web` (plus `.nojekyll`) to `gh-pages`.
 
