@@ -17,3 +17,4 @@ backend/ml/artifacts/*.joblib
 .claude/
 release/
 driver-app/android/build/
+admin-dashboard/tsconfig.tsbuildinfo

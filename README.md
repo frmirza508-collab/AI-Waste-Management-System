@@ -114,6 +114,20 @@ expires after 30 days unless it is upgraded.
 
 Free Render services sleep when idle, so the first request after a pause takes about a minute.
 
+## Public link from this PC (no card, no account)
+Render needs a card, so the PC itself can be the server. One link serves the admin dashboard (`/`), the API
+(`/api`) and the driver web app (`/driver/`), from any Wi-Fi or mobile data, while the PC is on:
+```powershell
+cd admin-dashboard; $env:VITE_API_URL="/api"; npm run build; cd ..
+cd driver-app; flutter build web --release --base-href=/driver/; cd ..
+Copy-Item -Recurse -Force driver-app\build\web admin-dashboard\dist\driver
+backend\.venv\Scripts\python scripts\go_public.py
+```
+`go_public.py` opens a free [localhost.run](https://localhost.run) tunnel and writes the link to `server.json`
+on GitHub. The driver app (Android, iPhone) reads that file when it starts, so phones connect by themselves;
+the link changes now and then and the app follows it. Before sharing the link, make sure `backend/.env` has its
+own `SECRET_KEY`, `DEV_RETURN_RESET_TOKEN=false` and an admin password that is not the public example.
+
 ## Docs
 - [Setup and running](docs/setup.md)
 - [API endpoints](docs/api.md) (72 endpoints, also at `/docs` when the server runs)
