@@ -93,8 +93,9 @@ def main() -> None:
             print("opening the public link via", args[-1], "...", flush=True)
             ssh = subprocess.Popen(SSH + args, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                                    stdin=subprocess.DEVNULL, text=True, errors="replace")
-            got_link = False
+            got_link, last = False, []
             for line in ssh.stdout:
+                last = (last + [line.strip()])[-4:]
                 for link in pattern.findall(line):
                     got_link = True
                     if link != current:
@@ -102,7 +103,11 @@ def main() -> None:
                         publish(link)
             if not got_link:
                 choice = (choice + 1) % len(TUNNELS)
-            print("tunnel closed, reconnecting in 5 s ...", flush=True)
+            # say why it closed, so drops can be traced (free serveo sessions end every ~12 minutes)
+            print(time.strftime("%H:%M:%S"), "tunnel closed (ssh exit", ssh.wait(), "), last output:", flush=True)
+            for line in last:
+                print("   ", re.sub(r"\x1b\[[0-9;]*m", "", line)[:200], flush=True)
+            print("reconnecting in 5 s ...", flush=True)
             time.sleep(5)
     except KeyboardInterrupt:
         pass
