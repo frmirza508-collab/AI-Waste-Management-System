@@ -48,8 +48,11 @@ api.interceptors.response.use(
   (res) => res,
   async (err: AxiosError) => {
     const config = err.config as (InternalAxiosRequestConfig & { _retried?: boolean }) | undefined
-    // the tunnel link changed while the page was open: look it up again and repeat the request once
-    if (ON_PAGES && !err.response && config && !config._retried) {
+    // the tunnel link changed while the page was open (an old link gives no answer, or 502/503/504):
+    // look it up again and repeat the request once
+    const status = err.response?.status
+    const tunnelGone = !err.response || status === 502 || status === 503 || status === 504
+    if (ON_PAGES && tunnelGone && config && !config._retried) {
       const url = await findServer()
       if (url && url !== config.baseURL) return api.request({ ...config, baseURL: url, _retried: true } as InternalAxiosRequestConfig)
     }
@@ -70,6 +73,9 @@ export function errorMessage(err: unknown): string {
       return ON_PAGES
         ? 'Cannot reach the server. The PC that runs it may be off or offline.'
         : 'Cannot reach the server. Is the backend running?'
+    }
+    if ([502, 503, 504].includes(err.response.status)) {
+      return 'The server is not answering right now. The PC that runs it may be off, or its link is changing. Try again in a minute.'
     }
     const detail = (err.response.data as { detail?: unknown })?.detail
     if (typeof detail === 'string') return detail
