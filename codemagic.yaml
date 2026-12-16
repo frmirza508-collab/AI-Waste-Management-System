@@ -5,6 +5,17 @@ workflows:
   ios-unsigned:
     name: Driver app - iPhone (unsigned, for Sideloadly)
     max_build_duration: 45
+    triggering: # builds by itself when the driver app changes on main
+      events:
+        - push
+      branch_patterns:
+        - pattern: main
+          include: true
+          source: true
+    when:
+      changeset:
+        includes:
+          - driver-app/
     instance_type: mac_mini_m2
     working_directory: driver-app
     environment:

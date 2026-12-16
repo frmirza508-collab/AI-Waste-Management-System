@@ -9,15 +9,24 @@ import 'http_client_stub.dart' if (dart.library.io) 'http_client_io.dart';
 /// Backend address, in this order:
 ///   1. set in the app (login screen > server settings), saved on the device
 ///   2. build time: flutter run --dart-define=API_URL=http://192.168.1.10:8000
-///   3. default: release builds (APK / iPhone) use the online server on Render; debug builds use
-///      http://10.0.2.2:8000 (the PC as seen from the Android emulator), localhost for the web build
+///   3. found by itself: the address in server.json on GitHub (written by scripts/go_public.py whenever the
+///      public link starts), so the app connects from any Wi-Fi without typing anything
+///   4. fallback: the web build uses its own site + /api; release builds the Render address; debug builds
+///      http://10.0.2.2:8000 (the PC as seen from the Android emulator) or localhost on the web
 const String _apiUrlFromBuild = String.fromEnvironment('API_URL');
 const String onlineApiUrl = 'https://ztwm-fyp-api.onrender.com'; // render.yaml
-final String defaultApiUrl = _apiUrlFromBuild.isNotEmpty
-    ? _apiUrlFromBuild
-    : kReleaseMode
-        ? onlineApiUrl
-        : (kIsWeb ? 'http://localhost:8000' : 'http://10.0.2.2:8000');
+const String serverInfoUrl =
+    'https://raw.githubusercontent.com/frmirza508-collab/AI-Waste-Management-System/main/server.json';
+
+String get _staticDefaultUrl {
+  if (_apiUrlFromBuild.isNotEmpty) return _apiUrlFromBuild;
+  if (kIsWeb && kReleaseMode) return '${Uri.base.origin}/api'; // the web app is served next to the API
+  if (kReleaseMode) return onlineApiUrl;
+  return kIsWeb ? 'http://localhost:8000' : 'http://10.0.2.2:8000';
+}
+
+/// The address used when nothing was typed in the app.
+String get defaultApiUrl => Api.instance._foundUrl ?? _staticDefaultUrl;
 
 /// The address in use right now.
 String get apiUrl => Api.instance.baseUrl;
@@ -38,8 +47,29 @@ class Api {
 
   static const _tokenKey = 'driver_token';
   static const _urlKey = 'api_url';
+  static const _foundKey = 'api_url_found';
   String? _token;
   String? _customUrl;
+  String? _foundUrl;
+
+  /// Reads server.json on GitHub. Returns true when it gave a different address than before.
+  Future<bool> findServer() async {
+    if (_apiUrlFromBuild.isNotEmpty || (kIsWeb && kReleaseMode)) return false;
+    try {
+      final res = await http
+          .get(Uri.parse('$serverInfoUrl?t=${DateTime.now().millisecondsSinceEpoch}'))
+          .timeout(const Duration(seconds: 6));
+      if (res.statusCode != 200) return false;
+      final url = (jsonDecode(res.body) as Map<String, dynamic>)['api'] as String?;
+      final clean = url?.trim().replaceAll(RegExp(r'/+$'), '');
+      if (clean == null || clean.isEmpty || clean == _foundUrl) return false;
+      _foundUrl = clean;
+      await (await SharedPreferences.getInstance()).setString(_foundKey, clean);
+      return true;
+    } catch (_) {
+      return false; // offline or GitHub unreachable: keep the last address
+    }
+  }
 
   String get baseUrl => _customUrl ?? defaultApiUrl;
   bool get usesCustomUrl => _customUrl != null;
@@ -66,6 +96,8 @@ class Api {
     final prefs = await SharedPreferences.getInstance();
     _token = prefs.getString(_tokenKey);
     _customUrl = prefs.getString(_urlKey);
+    _foundUrl = prefs.getString(_foundKey);
+    await findServer();
   }
 
   Future<void> _saveToken(String? token) async {
@@ -90,7 +122,7 @@ class Api {
 
   final http.Client _client = makeHttpClient();
 
-  Future<dynamic> _send(String method, String path, [Object? body]) async {
+  Future<dynamic> _send(String method, String path, [Object? body, bool retried = false]) async {
     final uri = Uri.parse('$baseUrl$path');
     final request = http.Request(method, uri)..headers.addAll(_headers);
     if (body != null) request.body = jsonEncode(body);
@@ -100,6 +132,8 @@ class Api {
       // online server (Render) sleeps when idle and needs ~50 s to wake up
       res = await (() async => http.Response.fromStream(await _client.send(request)))().timeout(const Duration(seconds: 60));
     } catch (_) {
+      // the public link changes when the PC restarts it: look it up again and retry once
+      if (!retried && !usesCustomUrl && await findServer()) return _send(method, path, body, true);
       throw ApiException(Uri.tryParse(baseUrl)?.host == '10.0.2.2'
           ? 'Cannot reach $baseUrl. That address only works in the Android emulator. On a phone, go to the sign-in '
               'screen, tap the server button (top right) and enter the server address, for example '
