@@ -15,3 +15,5 @@ dist/
 backend/ml/artifacts/*.joblib
 # local tool config
 .claude/
+release/
+driver-app/android/build/
