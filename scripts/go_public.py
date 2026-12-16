@@ -1,0 +1,102 @@
+"""Make this PC the public server, reachable from any Wi-Fi or mobile data, without a card or an account.
+
+    backend\\.venv\\Scripts\\python scripts\\go_public.py            (from the project folder)
+
+What it does:
+  1. starts the backend on port 8000 (if it is not running yet)
+  2. serves the admin dashboard on port 4173: dashboard at /, the API at /api, the driver web app at /driver/
+     (build them first: see "Public link" in README.md)
+  3. opens a free localhost.run tunnel over ssh (https://<random>.lhr.life); no download, no account
+  4. writes the link to server.json and pushes it to GitHub, again whenever localhost.run rotates the link;
+     the driver app reads that file, so phones connect by themselves
+Keep this window open and the PC awake; Ctrl+C stops everything.
+"""
+import json
+import re
+import shutil
+import subprocess
+import sys
+import time
+import urllib.request
+from datetime import datetime, timezone
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+BACKEND = ROOT / "backend"
+DASHBOARD = ROOT / "admin-dashboard"
+LINK = re.compile(r"https://[a-z0-9]+\.(?:app\.)?lhr\.life")
+# authored as the deployment owner (see README > Team)
+GIT_AUTHOR = ["-c", "user.name=Fazal Raheem", "-c", "user.email=286319749+frmirza508-collab@users.noreply.github.com"]
+
+
+def up(url: str) -> bool:
+    try:
+        with urllib.request.urlopen(url, timeout=3):
+            return True
+    except Exception:
+        return False
+
+
+def wait_for(url: str, seconds: int) -> bool:
+    for _ in range(seconds):
+        if up(url):
+            return True
+        time.sleep(1)
+    return False
+
+
+def publish(link: str) -> None:
+    """server.json on GitHub tells the driver app where the server is."""
+    info = {"api": link + "/api", "dashboard": link, "driver_web": link + "/driver/",
+            "updated_at": datetime.now(timezone.utc).isoformat(timespec="seconds")}
+    (ROOT / "server.json").write_text(json.dumps(info, indent=2) + "\n", encoding="utf-8")
+    subprocess.run(["git", *GIT_AUTHOR, "commit", "-q", "-m", "Public link: " + link, "--", "server.json"], cwd=ROOT)
+    subprocess.run(["git", "pull", "-q", "--rebase", "origin", "main"], cwd=ROOT)
+    subprocess.run(["git", "push", "-q", "origin", "HEAD"], cwd=ROOT)
+    print("\nPublic link (it changes now and then; the app follows it by itself):")
+    print("  admin dashboard  ", link)
+    print("  driver web app   ", link + "/driver/")
+    print("  API              ", link + "/api\n", flush=True)
+
+
+def main() -> None:
+    procs = []
+    if not up("http://localhost:8000/"):
+        print("starting the backend ...")
+        procs.append(subprocess.Popen([sys.executable, "-m", "uvicorn", "app.main:app", "--host", "0.0.0.0",
+                                       "--port", "8000"], cwd=BACKEND))
+        if not wait_for("http://localhost:8000/", 90):
+            sys.exit("the backend did not start")
+    if not (DASHBOARD / "dist" / "index.html").exists():
+        sys.exit("admin-dashboard/dist is missing: build it first (README > Public link)")
+    if not up("http://localhost:4173/"):
+        print("serving the dashboard ...")
+        npx = shutil.which("npx") or shutil.which("npx.cmd") or r"D:\Development\Apps\npx.cmd"
+        procs.append(subprocess.Popen([npx, "vite", "preview", "--port", "4173", "--strictPort"], cwd=DASHBOARD))
+        if not wait_for("http://localhost:4173/", 60):
+            sys.exit("the dashboard server did not start")
+
+    print("opening the public link (localhost.run) ...", flush=True)
+    current = None
+    try:
+        while True:  # reconnect if the ssh session drops
+            ssh = subprocess.Popen(["ssh", "-o", "StrictHostKeyChecking=accept-new", "-o", "ServerAliveInterval=30",
+                                    "-o", "ExitOnForwardFailure=yes", "-R", "80:localhost:4173", "nokey@localhost.run"],
+                                   stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
+                                   text=True, errors="replace")
+            for line in ssh.stdout:
+                for link in LINK.findall(line):
+                    if link != current:
+                        current = link
+                        publish(link)
+            print("tunnel closed, reconnecting in 5 s ...", flush=True)
+            time.sleep(5)
+    except KeyboardInterrupt:
+        pass
+    finally:
+        for p in procs:
+            p.terminate()
+
+
+if __name__ == "__main__":
+    main()
