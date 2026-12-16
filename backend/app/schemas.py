@@ -228,6 +228,7 @@ class DustbinOut(ORM):
     fill_percentage: float
     accumulation_rate: float
     area_type: str | None = None
+    device_id: str | None = None  # set for bins registered by a sensor device
     created_at: datetime
     needs_collection: bool = False  # filled in by the router using the current threshold
 
@@ -250,9 +251,33 @@ class ReadingOut(ORM):
     battery_pct: float | None = None
 
 
+DEVICE_ID = r"^[A-Za-z0-9_.:-]{3,64}$"
+
+
+class SensorRegisterIn(BaseModel):
+    """Sent by a smart-bin device when it boots: its own id and where its GPS module says it is."""
+    device_id: str = Field(pattern=DEVICE_ID)
+    latitude: float = Field(ge=-90, le=90)
+    longitude: float = Field(ge=-180, le=180)
+    location: str | None = Field(default=None, max_length=200)  # optional label; the admin can edit it later
+    capacity_litres: float | None = Field(default=None, gt=0)
+    waste_type: str | None = None
+
+
+class SensorRegisterOut(BaseModel):
+    dustbin_id: int
+    code: str
+    created: bool  # True the first time this device was seen
+
+
 class SensorReadingIn(BaseModel):
-    """Sent by a smart-bin device. Give fill_percentage, or distance_cm from the ultrasonic sensor."""
-    dustbin_code: str
+    """Sent by a smart-bin device. Identify the bin by device_id (preferred) or dustbin_code.
+    Give fill_percentage, or distance_cm from the ultrasonic sensor. latitude/longitude from the GPS module
+    register an unknown device as a new dustbin and keep a known bin's position up to date."""
+    dustbin_code: str | None = None
+    device_id: str | None = Field(default=None, pattern=DEVICE_ID)
+    latitude: float | None = Field(default=None, ge=-90, le=90)
+    longitude: float | None = Field(default=None, ge=-180, le=180)
     fill_percentage: float | None = Field(default=None, ge=0, le=100)
     distance_cm: float | None = Field(default=None, ge=0, le=500)
     weight_kg: float | None = Field(default=None, ge=0)

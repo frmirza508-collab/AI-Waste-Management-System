@@ -101,6 +101,8 @@ class Dustbin(Base):
     fill_percentage: Mapped[float] = mapped_column(Float, default=0)
     accumulation_rate: Mapped[float] = mapped_column(Float, default=2.0)  # % per simulated hour
     area_type: Mapped[str | None] = mapped_column(String(30), default="residential")  # used by the fill forecast
+    # set when a sensor device (fill sensor + GPS module) registered this bin; such bins get real readings only
+    device_id: Mapped[str | None] = mapped_column(String(64), unique=True, index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
 

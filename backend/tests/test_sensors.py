@@ -101,3 +101,45 @@ def test_sensor_endpoint(client, auth, monkeypatch):
     missing = client.post("/sensors/readings", json={"dustbin_code": "NOPE", "fill_percentage": 5},
                           headers={"X-Sensor-Key": "device-secret"})
     assert missing.status_code == 404
+
+
+def test_device_registers_itself_with_gps(client, auth, monkeypatch, db):
+    monkeypatch.setattr(settings, "sensor_api_key", "device-secret")
+    key = {"X-Sensor-Key": "device-secret"}
+    reg = {"device_id": "esp32-a1b2", "latitude": 31.520412, "longitude": 74.358701}
+    assert client.post("/sensors/register", json=reg, headers={"X-Sensor-Key": "x"}).status_code == 401
+    first = client.post("/sensors/register", json=reg, headers=key).json()
+    assert first["created"] is True and first["code"].startswith("BIN-")
+    again = client.post("/sensors/register", json=reg, headers=key).json()
+    assert again == {**first, "created": False}  # same bin, not a duplicate
+
+    b = client.get(f"/dustbins/{first['dustbin_id']}", headers=auth).json()
+    assert b["device_id"] == "esp32-a1b2" and b["latitude"] == 31.520412 and b["fill_percentage"] == 0
+    alerts = client.get("/notifications", headers=auth).json()
+    assert any(first["code"] in a["title"] for a in alerts)
+
+    # readings by device id; a GPS move over ~20 m updates the position, tiny jitter does not
+    r = client.post("/sensors/readings", headers=key,
+                    json={"device_id": "esp32-a1b2", "fill_percentage": 42, "latitude": 31.520450, "longitude": 74.358720})
+    assert r.status_code == 201 and r.json()["is_simulated"] is False
+    assert client.get(f"/dustbins/{first['dustbin_id']}", headers=auth).json()["latitude"] == 31.520412
+    client.post("/sensors/readings", headers=key,
+                json={"device_id": "esp32-a1b2", "fill_percentage": 43, "latitude": 31.5300, "longitude": 74.3600})
+    moved = client.get(f"/dustbins/{first['dustbin_id']}", headers=auth).json()
+    assert moved["latitude"] == 31.53 and moved["fill_percentage"] == 43
+
+    # the simulator does not touch sensor bins
+    client.post("/fill-levels/simulate", json={"hours": 5}, headers=auth)
+    assert client.get(f"/dustbins/{first['dustbin_id']}", headers=auth).json()["fill_percentage"] == 43
+
+
+def test_unknown_device_reading_registers_or_asks_for_gps(client, auth, monkeypatch):
+    monkeypatch.setattr(settings, "sensor_api_key", "device-secret")
+    key = {"X-Sensor-Key": "device-secret"}
+    no_gps = client.post("/sensors/readings", headers=key, json={"device_id": "esp32-new", "fill_percentage": 10})
+    assert no_gps.status_code == 404 and "latitude" in no_gps.json()["detail"]
+    ok = client.post("/sensors/readings", headers=key,
+                     json={"device_id": "esp32-new", "distance_cm": 46.5, "latitude": 31.5, "longitude": 74.3})
+    assert ok.status_code == 201 and ok.json()["fill_percentage"] == 50
+    bins = client.get("/dustbins", headers=auth).json()
+    assert [b["device_id"] for b in bins] == ["esp32-new"]

@@ -45,7 +45,8 @@ def tick(db: Session, hours: float = 1.0, rng: random.Random | None = None) -> t
     """Advance the simulation by the given number of simulated hours."""
     rng = rng or random
     threshold = get_threshold(db)
-    bins = db.scalars(select(Dustbin).where(Dustbin.status == DustbinStatus.active)).all()
+    # bins with a sensor device report real readings, so the simulator leaves them alone
+    bins = db.scalars(select(Dustbin).where(Dustbin.status == DustbinStatus.active, Dustbin.device_id.is_(None))).all()
     above = []
     for b in bins:
         growth = b.accumulation_rate * hours * rng.uniform(0.9, 1.1)

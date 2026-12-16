@@ -106,7 +106,10 @@ export default function Dustbins() {
               ...(forecast.data ? ['Forecast'] : []), 'Rate', 'Capacity', 'Status', <span key="a" className="sr-only">Actions</span>]}>
               {bins.data!.map((b) => (
                 <tr key={b.id} className={tr}>
-                  <td className={td}><Code>{b.code}</Code></td>
+                  <td className={td}>
+                    <Code>{b.code}</Code>
+                    {b.device_id && <div className="mt-1"><Badge tone="blue" dot>Sensor</Badge></div>}
+                  </td>
                   <td className={`${td} max-w-64`}>
                     <div className="truncate">{b.location}</div>
                     <div className="text-xs text-slate-500">{b.waste_type} · {label(b.area_type ?? 'residential')}</div>
@@ -118,7 +121,7 @@ export default function Dustbins() {
                     </div>
                   </td>
                   {forecast.data && <td className={td}><ForecastCell item={forecastOf(b.id)} /></td>}
-                  <td className={`${td} num font-mono text-xs`}>{b.accumulation_rate}%/h</td>
+                  <td className={`${td} num font-mono text-xs`}>{b.device_id ? <span className="font-sans text-slate-500" title={`Device ${b.device_id}`}>Live sensor</span> : `${b.accumulation_rate}%/h`}</td>
                   <td className={`${td} num`}>{b.capacity_litres} L</td>
                   <td className={td}><Badge tone={statusTone[b.status]}>{label(b.status)}</Badge></td>
                   <td className={`${td} text-right`}>

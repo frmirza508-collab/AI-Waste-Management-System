@@ -25,6 +25,7 @@ export interface Dustbin {
   id: number; code: string; location: string; latitude: number | null; longitude: number | null
   capacity_litres: number; waste_type: string; status: 'active' | 'inactive'; fill_percentage: number
   accumulation_rate: number; created_at: string; needs_collection: boolean; area_type: AreaType | null
+  device_id?: string | null // set when a sensor device registered this bin (real readings, not simulated)
 }
 export type AreaType = 'residential' | 'commercial' | 'market' | 'school' | 'hospital' | 'park'
 export const AREA_TYPES: AreaType[] = ['residential', 'commercial', 'market', 'school', 'hospital', 'park']

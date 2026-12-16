@@ -97,3 +97,4 @@ Free Render services sleep when idle, so the first request after a pause takes a
 - [API endpoints](docs/api.md) (72 endpoints, also at `/docs` when the server runs)
 - [ER summary](docs/er_summary.md)
 - [ML report](docs/ml_report.md)
+- [Smart-bin device: auto-registration with GPS, ESP32 sketch](docs/device.md)
