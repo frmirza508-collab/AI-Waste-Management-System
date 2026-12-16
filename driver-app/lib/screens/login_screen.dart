@@ -1,8 +1,17 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../api.dart';
+import '../theme.dart';
 import '../widgets.dart';
+import 'forgot_password_screen.dart';
 import 'register_screen.dart';
+
+/// What each login-rule failure means for the driver (decision table: 401, then suspended, then role).
+const _loginHints = {
+  'Account suspended': ('Account suspended', 'Your account has been suspended. Contact the admin office to reactivate it.'),
+  'Access denied': ('Access denied', 'This is not a driver account. Admins sign in on the web dashboard.'),
+  'Account waiting for admin approval': ('Waiting for approval', 'The admin has not approved your registration yet.'),
+};
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key, required this.onLoggedIn});
@@ -17,7 +26,7 @@ class _LoginScreenState extends State<LoginScreen> {
   final _email = TextEditingController();
   final _password = TextEditingController();
   bool _busy = false;
-  bool _hidePassword = true;
+  String? _errorTitle;
   String? _error;
 
   Future<void> _submit() async {
@@ -25,13 +34,18 @@ class _LoginScreenState extends State<LoginScreen> {
     setState(() {
       _busy = true;
       _error = null;
+      _errorTitle = null;
     });
     try {
-      // the backend checks: wrong details -> 401, suspended -> 403, admin account -> 403 "Access denied"
+      // POST /auth/login with interface "driver"
       await Api.instance.login(_email.text.trim(), _password.text);
       widget.onLoggedIn();
     } on ApiException catch (e) {
-      setState(() => _error = e.message);
+      final hint = _loginHints[e.message];
+      setState(() {
+        _errorTitle = hint?.$1;
+        _error = hint?.$2 ?? e.message;
+      });
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -45,79 +59,141 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
+  Future<void> _openForgot() async {
+    final done = await Navigator.push<bool>(
+        context, MaterialPageRoute(builder: (_) => ForgotPasswordScreen(initialEmail: _email.text.trim())));
+    if (done == true && mounted) showMessage(context, 'Password updated. Sign in with your new password.');
+  }
+
+  Future<void> _openServerSettings() async {
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (_) => const _ServerSheet(),
+    );
+    setState(() {});
+  }
+
   @override
   Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
     return Scaffold(
-      body: Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(colors: [Color(0xFF047857), Color(0xFF0F172A)],
-              begin: Alignment.topLeft, end: Alignment.bottomRight),
-        ),
+      backgroundColor: AppColors.surface,
+      body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
+            padding: const EdgeInsets.fromLTRB(Gap.xl, Gap.lg, Gap.xl, Gap.xl),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 420),
-              child: Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: Form(
-                    key: _form,
-                    child: Column(mainAxisSize: MainAxisSize.min, children: [
-                      const Icon(Icons.recycling, size: 48, color: brandGreen),
-                      const SizedBox(height: 8),
-                      Text('Driver Login', style: Theme.of(context).textTheme.headlineSmall),
-                      const Text('AI-Based Zero Touched Waste Management', textAlign: TextAlign.center),
-                      const SizedBox(height: 24),
-                      TextFormField(
-                        controller: _email,
-                        keyboardType: TextInputType.emailAddress,
-                        decoration: const InputDecoration(labelText: 'Email', prefixIcon: Icon(Icons.email_outlined)),
-                        validator: (v) => (v == null || !v.contains('@')) ? 'Enter your email' : null,
+              child: AutofillGroup(
+                child: Form(
+                  key: _form,
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    Row(children: [
+                      const Expanded(child: BrandMark()),
+                      IconButton(
+                        tooltip: 'Server settings',
+                        icon: const Icon(Icons.dns_outlined),
+                        onPressed: _busy ? null : _openServerSettings,
                       ),
-                      const SizedBox(height: 12),
-                      TextFormField(
-                        controller: _password,
-                        obscureText: _hidePassword,
-                        decoration: InputDecoration(
-                          labelText: 'Password',
-                          prefixIcon: const Icon(Icons.lock_outline),
-                          suffixIcon: IconButton(
-                            icon: Icon(_hidePassword ? Icons.visibility : Icons.visibility_off),
-                            onPressed: () => setState(() => _hidePassword = !_hidePassword),
-                          ),
-                        ),
-                        validator: (v) => (v == null || v.isEmpty) ? 'Enter your password' : null,
-                        onFieldSubmitted: (_) => _submit(),
-                      ),
-                      if (_error != null) ...[
-                        const SizedBox(height: 12),
-                        Text(_error!, style: TextStyle(color: Colors.red.shade700)),
-                      ],
-                      const SizedBox(height: 20),
-                      SizedBox(
-                        width: double.infinity,
-                        child: FilledButton(
-                          onPressed: _busy ? null : _submit,
-                          child: _busy
-                              ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                              : const Text('Sign in'),
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      TextButton(
-                        onPressed: _busy ? null : _openRegister,
-                        child: const Text('New driver? Create an account'),
-                      ),
-                      Text('Forgot your password? Ask the admin to reset it.',
-                          style: TextStyle(fontSize: 12, color: Colors.grey.shade600)),
                     ]),
-                  ),
+                    const SizedBox(height: Gap.xxl),
+                    Text('Sign in', style: t.headlineSmall),
+                    const SizedBox(height: Gap.xs),
+                    Text('Use the driver account the admin created for you.', style: t.bodyMedium),
+                    const SizedBox(height: Gap.xl),
+                    TextFormField(
+                      controller: _email,
+                      keyboardType: TextInputType.emailAddress,
+                      autofillHints: const [AutofillHints.email],
+                      textInputAction: TextInputAction.next,
+                      decoration: const InputDecoration(labelText: 'Email'),
+                      validator: (v) => (v == null || !v.contains('@')) ? 'Enter your email' : null,
+                    ),
+                    const SizedBox(height: Gap.lg),
+                    PasswordField(
+                      controller: _password,
+                      label: 'Password',
+                      autofill: const [AutofillHints.password],
+                      onSubmitted: (_) => _submit(),
+                    ),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: TextButton(onPressed: _busy ? null : _openForgot, child: const Text('Forgot password?')),
+                    ),
+                    if (_error != null) ...[
+                      ErrorBanner(_error!, title: _errorTitle),
+                      const SizedBox(height: Gap.lg),
+                    ],
+                    BusyButton(label: 'Sign in', busy: _busy, onPressed: _submit),
+                    const SizedBox(height: Gap.xl),
+                    const Divider(),
+                    const SizedBox(height: Gap.sm),
+                    TextButton(
+                      onPressed: _busy ? null : _openRegister,
+                      child: const Text('New driver? Create an account'),
+                    ),
+                    Text(
+                      'Server: ${Api.instance.baseUrl}',
+                      textAlign: TextAlign.center,
+                      style: t.bodySmall,
+                    ),
+                  ]),
                 ),
               ),
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Change the backend address without rebuilding the app (e.g. a phone on the same Wi-Fi as the PC).
+class _ServerSheet extends StatefulWidget {
+  const _ServerSheet();
+
+  @override
+  State<_ServerSheet> createState() => _ServerSheetState();
+}
+
+class _ServerSheetState extends State<_ServerSheet> {
+  late final _url = TextEditingController(text: Api.instance.baseUrl);
+  final _form = GlobalKey<FormState>();
+
+  Future<void> _save([String? value]) async {
+    if (value == null && !_form.currentState!.validate()) return;
+    await Api.instance.setBaseUrl(value ?? _url.text);
+    if (mounted) Navigator.pop(context);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.fromLTRB(Gap.xl, 0, Gap.xl, MediaQuery.viewInsetsOf(context).bottom + Gap.xl),
+      child: Form(
+        key: _form,
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text('Server address', style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: Gap.xs),
+          Text('The Android emulator reaches your PC at $defaultApiUrl. On a real phone use the PC\'s Wi-Fi IP, '
+              'for example http://192.168.1.10:8000.', style: Theme.of(context).textTheme.bodySmall),
+          const SizedBox(height: Gap.lg),
+          TextFormField(
+            controller: _url,
+            keyboardType: TextInputType.url,
+            decoration: const InputDecoration(labelText: 'API base URL'),
+            validator: (v) {
+              final u = Uri.tryParse(v?.trim() ?? '');
+              return (u == null || !u.hasScheme || u.host.isEmpty) ? 'Enter a full URL, like http://10.0.2.2:8000' : null;
+            },
+          ),
+          const SizedBox(height: Gap.lg),
+          FilledButton(onPressed: _save, child: const Text('Save')),
+          const SizedBox(height: Gap.sm),
+          OutlinedButton(onPressed: () => _save(''), child: Text('Use default ($defaultApiUrl)')),
+        ]),
       ),
     );
   }

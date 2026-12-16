@@ -2,8 +2,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../api.dart';
 import '../models.dart';
+import '../theme.dart';
 import '../widgets.dart';
+import 'change_password_screen.dart';
 
+/// Home tab (Sprint 1): the driver's own profile, the on-duty switch, change password and log out.
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key, required this.onLogout});
   final Future<void> Function() onLogout;
@@ -13,7 +16,7 @@ class ProfileScreen extends StatefulWidget {
 }
 
 class _ProfileScreenState extends State<ProfileScreen> {
-  late Future<DriverProfile> _profile;
+  late Future<(DriverProfile, String)> _profile;
   bool _saving = false;
 
   @override
@@ -22,17 +25,24 @@ class _ProfileScreenState extends State<ProfileScreen> {
     _profile = _load();
   }
 
-  Future<DriverProfile> _load() async =>
-      DriverProfile.fromJson(await Api.instance.get('/drivers/me') as Map<String, dynamic>);
+  Future<(DriverProfile, String)> _load() async {
+    final results = await Future.wait([Api.instance.get('/drivers/me'), Api.instance.get('/auth/me')]);
+    final account = results[1] as Map<String, dynamic>;
+    return (DriverProfile.fromJson(results[0] as Map<String, dynamic>), account['email'] as String);
+  }
 
-  void _refresh() => setState(() => _profile = _load());
+  Future<void> _refresh() async {
+    final next = _load();
+    setState(() => _profile = next);
+    await next.catchError((_) => (null as dynamic));
+  }
 
   Future<void> _run(Future<void> Function() job, String done) async {
     setState(() => _saving = true);
     try {
       await job();
       if (mounted) showMessage(context, done);
-      _refresh();
+      await _refresh();
     } on ApiException catch (e) {
       if (mounted) showMessage(context, e.message, error: true);
     } catch (e) {
@@ -50,143 +60,142 @@ class _ProfileScreenState extends State<ProfileScreen> {
   void _shareLocation() => _run(() async {
         final pos = await currentPosition();
         await Api.instance.put('/drivers/me/location', {'latitude': pos.latitude, 'longitude': pos.longitude});
-      }, 'Location updated. Your next route will start from here.');
+      }, 'Location updated');
+
+  Future<void> _confirmLogout() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('Log out?'),
+        content: const Text('You will need your email and password to sign in again.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () => Navigator.pop(c, true),
+            style: TextButton.styleFrom(foregroundColor: AppColors.danger),
+            child: const Text('Log out'),
+          ),
+        ],
+      ),
+    );
+    if (ok == true) await widget.onLogout();
+  }
 
   @override
   Widget build(BuildContext context) {
-    return FutureBuilder<DriverProfile>(
+    return FutureBuilder<(DriverProfile, String)>(
       future: _profile,
       builder: (context, snap) {
-        if (snap.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
+        if (snap.connectionState != ConnectionState.done) {
+          return const Center(child: CircularProgressIndicator(semanticsLabel: 'Loading profile'));
+        }
         if (snap.hasError) return ErrorView(snap.error.toString(), onRetry: _refresh);
-        final p = snap.data!;
-        return ListView(padding: const EdgeInsets.all(16), children: [
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Row(children: [
-                CircleAvatar(
-                  radius: 28,
-                  backgroundColor: brandGreen,
-                  foregroundColor: Colors.white,
-                  child: Text(p.name.isNotEmpty ? p.name[0] : '?', style: const TextStyle(fontSize: 24)),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(p.name, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-                    Text(p.code ?? ''),
-                    const SizedBox(height: 4),
-                    Pill(p.availability, color: statusColor(p.availability)),
-                  ]),
-                ),
-              ]),
-            ),
-          ),
-          Card(
-            child: Column(children: [
-              SwitchListTile(
-                title: const Text('On duty'),
-                subtitle: Text(p.availability == 'busy'
-                    ? 'Busy because of an open emergency (the admin resolves it)'
-                    : 'Only drivers on duty get new tasks'),
-                value: p.availability == 'available',
-                onChanged: _saving || p.availability == 'busy' ? null : _setOnDuty,
+        final (p, email) = snap.data!;
+        final onDuty = p.availability == 'available';
+        final busy = p.availability == 'busy';
+        return RefreshIndicator(
+          onRefresh: _refresh,
+          child: ListView(padding: const EdgeInsets.fromLTRB(Gap.lg, Gap.lg, Gap.lg, Gap.xxl), children: [
+            // identity
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(Gap.lg),
+                child: Row(children: [
+                  CircleAvatar(
+                    radius: 26,
+                    backgroundColor: AppColors.brandTint,
+                    foregroundColor: AppColors.brandDark,
+                    child: Text(_initials(p.name), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
+                  ),
+                  const SizedBox(width: Gap.lg),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(p.name, style: Theme.of(context).textTheme.titleMedium),
+                      const SizedBox(height: 2),
+                      Text(email, style: Theme.of(context).textTheme.bodySmall, overflow: TextOverflow.ellipsis),
+                      if (p.code != null) ...[
+                        const SizedBox(height: Gap.xs),
+                        Text(p.code!, style: const TextStyle(fontFamily: 'monospace', fontSize: 13, fontWeight: FontWeight.w600)),
+                      ],
+                    ]),
+                  ),
+                ]),
               ),
+            ),
+
+            // availability: the main Sprint 1 action
+            const SizedBox(height: Gap.lg),
+            Card(
+              color: onDuty ? AppColors.brandTint : null,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(8),
+                side: BorderSide(color: onDuty ? const Color(0xFFA7F3D0) : AppColors.line),
+              ),
+              child: SwitchListTile(
+                contentPadding: const EdgeInsets.symmetric(horizontal: Gap.lg, vertical: Gap.xs),
+                title: Text(onDuty ? 'On duty' : busy ? 'Busy' : 'Off duty',
+                    style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16)),
+                subtitle: Text(busy
+                    ? 'Set by the system during an open emergency. The admin will clear it.'
+                    : onDuty
+                        ? 'You can receive collection tasks.'
+                        : 'Switch on when you start your shift.'),
+                value: onDuty,
+                onChanged: _saving || busy ? null : _setOnDuty,
+              ),
+            ),
+
+            Section(title: 'Details', children: [
+              _Info(icon: Icons.phone_outlined, label: 'Phone', value: p.phone ?? 'Not set'),
+              _Info(icon: Icons.local_shipping_outlined, label: 'Vehicle', value: p.vehicle ?? 'No vehicle assigned'),
               ListTile(
-                leading: const Icon(Icons.my_location),
+                leading: const Icon(Icons.my_location_outlined),
                 title: const Text('Share my location'),
                 subtitle: Text(p.latitude != null
-                    ? 'Last: ${p.latitude!.toStringAsFixed(5)}, ${p.longitude!.toStringAsFixed(5)}'
+                    ? 'Last shared: ${p.latitude!.toStringAsFixed(5)}, ${p.longitude!.toStringAsFixed(5)}'
                     : 'Not shared yet'),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: _saving ? null : _shareLocation,
               ),
             ]),
-          ),
-          Card(
-            child: Column(children: [
-              ListTile(leading: const Icon(Icons.local_shipping_outlined), title: const Text('Vehicle'), subtitle: Text(p.vehicle ?? 'None')),
-              ListTile(leading: const Icon(Icons.phone_outlined), title: const Text('Phone'), subtitle: Text(p.phone ?? '-')),
-              ListTile(leading: const Icon(Icons.assignment_outlined), title: const Text('Open tasks'), subtitle: Text('${p.workload}')),
+
+            Section(title: 'Account', children: [
               ListTile(
-                leading: const Icon(Icons.trending_up),
-                title: const Text('Completion rate'),
-                subtitle: Text('${(p.completionRate * 100).toStringAsFixed(0)}%'),
-              ),
-            ]),
-          ),
-          Card(
-            child: Column(children: [
-              ListTile(
-                leading: const Icon(Icons.password),
+                leading: const Icon(Icons.lock_outline),
                 title: const Text('Change password'),
                 trailing: const Icon(Icons.chevron_right),
-                onTap: () => showDialog<void>(context: context, builder: (_) => const _ChangePasswordDialog()),
+                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ChangePasswordScreen())),
               ),
               ListTile(
-                leading: Icon(Icons.logout, color: Colors.red.shade700),
-                title: Text('Log out', style: TextStyle(color: Colors.red.shade700)),
-                onTap: widget.onLogout,
+                leading: const Icon(Icons.logout, color: AppColors.danger),
+                title: const Text('Log out', style: TextStyle(color: AppColors.danger, fontWeight: FontWeight.w500)),
+                onTap: _confirmLogout,
               ),
             ]),
-          ),
-          const SizedBox(height: 8),
-          Text('Server: $apiUrl', textAlign: TextAlign.center, style: TextStyle(fontSize: 11, color: Colors.grey.shade500)),
-        ]);
+            const SizedBox(height: Gap.lg),
+            Text('Server: $apiUrl', textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodySmall),
+          ]),
+        );
       },
     );
   }
 }
 
-class _ChangePasswordDialog extends StatefulWidget {
-  const _ChangePasswordDialog();
+String _initials(String name) =>
+    name.trim().split(RegExp(r'\s+')).where((s) => s.isNotEmpty).take(2).map((s) => s[0].toUpperCase()).join();
 
-  @override
-  State<_ChangePasswordDialog> createState() => _ChangePasswordDialogState();
-}
-
-class _ChangePasswordDialogState extends State<_ChangePasswordDialog> {
-  final _current = TextEditingController();
-  final _new = TextEditingController();
-  String? _error;
-  bool _busy = false;
-
-  Future<void> _save() async {
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
-    try {
-      await Api.instance.post('/auth/change-password', {'current_password': _current.text, 'new_password': _new.text});
-      if (mounted) {
-        Navigator.pop(context);
-        showMessage(context, 'Password changed');
-      }
-    } on ApiException catch (e) {
-      setState(() => _error = e.message);
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
+class _Info extends StatelessWidget {
+  const _Info({required this.icon, required this.label, required this.value});
+  final IconData icon;
+  final String label;
+  final String value;
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      title: const Text('Change password'),
-      content: Column(mainAxisSize: MainAxisSize.min, children: [
-        TextField(controller: _current, obscureText: true, decoration: const InputDecoration(labelText: 'Current password')),
-        TextField(
-          controller: _new,
-          obscureText: true,
-          decoration: const InputDecoration(labelText: 'New password', helperText: '8+ characters, upper and lower case letters and a digit'),
-        ),
-        if (_error != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(_error!, style: TextStyle(color: Colors.red.shade700))),
-      ]),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
-        FilledButton(onPressed: _busy ? null : _save, child: const Text('Save')),
-      ],
+    return ListTile(
+      leading: Icon(icon),
+      title: Text(label, style: Theme.of(context).textTheme.bodySmall),
+      subtitle: Text(value, style: const TextStyle(fontSize: 15, color: AppColors.ink)),
     );
   }
 }

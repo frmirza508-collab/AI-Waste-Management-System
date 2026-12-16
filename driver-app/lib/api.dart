@@ -4,13 +4,17 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Backend address. Change it at build time, e.g.
-///   flutter run --dart-define=API_URL=http://192.168.1.10:8000
-/// Default: localhost for the web build, 10.0.2.2 (the PC as seen from the Android emulator) on Android.
+/// Backend address, in this order:
+///   1. set in the app (login screen > server settings), saved on the device
+///   2. build time: flutter run --dart-define=API_URL=http://192.168.1.10:8000
+///   3. default: http://10.0.2.2:8000 (the PC as seen from the Android emulator); localhost for the web build
 const String _apiUrlFromBuild = String.fromEnvironment('API_URL');
-final String apiUrl = _apiUrlFromBuild.isNotEmpty
+final String defaultApiUrl = _apiUrlFromBuild.isNotEmpty
     ? _apiUrlFromBuild
     : (kIsWeb ? 'http://localhost:8000' : 'http://10.0.2.2:8000');
+
+/// The address in use right now.
+String get apiUrl => Api.instance.baseUrl;
 
 class ApiException implements Exception {
   ApiException(this.message, [this.statusCode]);
@@ -27,7 +31,25 @@ class Api {
   static final Api instance = Api._();
 
   static const _tokenKey = 'driver_token';
+  static const _urlKey = 'api_url';
   String? _token;
+  String? _customUrl;
+
+  String get baseUrl => _customUrl ?? defaultApiUrl;
+  bool get usesCustomUrl => _customUrl != null;
+
+  /// Save a different server address (null or empty = back to the default).
+  Future<void> setBaseUrl(String? url) async {
+    final prefs = await SharedPreferences.getInstance();
+    final clean = url?.trim().replaceAll(RegExp(r'/+$'), '');
+    if (clean == null || clean.isEmpty || clean == defaultApiUrl) {
+      _customUrl = null;
+      await prefs.remove(_urlKey);
+    } else {
+      _customUrl = clean;
+      await prefs.setString(_urlKey, clean);
+    }
+  }
 
   /// Called when the backend says the token is no longer valid (expired, logged out, suspended).
   void Function()? onUnauthorized;
@@ -37,6 +59,7 @@ class Api {
   Future<void> loadToken() async {
     final prefs = await SharedPreferences.getInstance();
     _token = prefs.getString(_tokenKey);
+    _customUrl = prefs.getString(_urlKey);
   }
 
   Future<void> _saveToken(String? token) async {
@@ -60,14 +83,14 @@ class Api {
   Future<dynamic> patch(String path, Object body) => _send('PATCH', path, body);
 
   Future<dynamic> _send(String method, String path, [Object? body]) async {
-    final uri = Uri.parse('$apiUrl$path');
+    final uri = Uri.parse('$baseUrl$path');
     final request = http.Request(method, uri)..headers.addAll(_headers);
     if (body != null) request.body = jsonEncode(body);
     late http.Response res;
     try {
       res = await http.Response.fromStream(await request.send()).timeout(const Duration(seconds: 20));
     } catch (_) {
-      throw ApiException('Cannot reach the server at $apiUrl. Check your internet and that the backend is running.');
+      throw ApiException('Cannot reach the server at $baseUrl. Check the connection and that the backend is running.');
     }
     final data = res.body.isEmpty ? null : jsonDecode(utf8.decode(res.bodyBytes));
     if (res.statusCode >= 200 && res.statusCode < 300) return data;
@@ -94,6 +117,19 @@ class Api {
     final data = await post('/auth/login', {'email': email, 'password': password, 'interface': 'driver'});
     await _saveToken(data['access_token'] as String);
   }
+
+  /// Returns the backend message, and the reset token when the backend runs with DEV_RETURN_RESET_TOKEN=true
+  /// (there is no email service in this project).
+  Future<({String message, String? token})> forgotPassword(String email) async {
+    final data = await post('/auth/forgot-password', {'email': email}) as Map<String, dynamic>;
+    return (message: data['message'] as String, token: data['reset_token'] as String?);
+  }
+
+  Future<void> resetPassword(String token, String newPassword) =>
+      post('/auth/reset-password', {'token': token, 'new_password': newPassword});
+
+  Future<void> changePassword(String current, String next) =>
+      post('/auth/change-password', {'current_password': current, 'new_password': next});
 
   Future<void> logout() async {
     try {

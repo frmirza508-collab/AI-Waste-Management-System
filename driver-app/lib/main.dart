@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'api.dart';
 import 'screens/home_screen.dart';
 import 'screens/login_screen.dart';
-import 'widgets.dart';
+import 'theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -33,7 +33,7 @@ class _DriverAppState extends State<DriverApp> {
     return MaterialApp(
       title: 'Zero Touch Driver',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(colorScheme: ColorScheme.fromSeed(seedColor: brandGreen)),
+      theme: buildTheme(),
       home: _loggedIn
           ? HomeScreen(onLogout: () async {
               await Api.instance.logout();

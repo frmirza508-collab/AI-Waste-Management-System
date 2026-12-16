@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../api.dart';
 import '../models.dart';
+import '../theme.dart';
 import '../widgets.dart';
 
 class TasksScreen extends StatefulWidget {
@@ -116,14 +117,14 @@ class _TasksScreenState extends State<TasksScreen> {
             Pill(t.status.replaceAll('_', ' '), color: statusColor(t.status)),
           ]),
           const SizedBox(height: 6),
-          Text(bin?.location ?? '-', style: TextStyle(color: Colors.grey.shade700)),
+          Text(bin?.location ?? '-', style: TextStyle(color: AppColors.body)),
           const SizedBox(height: 8),
           if (bin != null) ...[
             LinearProgressIndicator(
               value: bin.fill / 100,
               minHeight: 8,
               borderRadius: BorderRadius.circular(4),
-              color: bin.fill >= 80 ? Colors.red : (bin.fill >= 50 ? Colors.orange : Colors.green),
+              color: bin.fill >= 80 ? AppColors.danger : (bin.fill >= 50 ? AppColors.warning : AppColors.brand),
             ),
             const SizedBox(height: 4),
             Text('Fill level: ${bin.fill.toStringAsFixed(0)}%', style: const TextStyle(fontSize: 12)),

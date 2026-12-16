@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../api.dart';
+import '../theme.dart';
 import '../widgets.dart';
 
 /// New driver sign-up. The account stays "pending" until the admin approves it in the dashboard (Accounts page).
@@ -77,7 +78,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
               key: _form,
               child: Column(children: [
                 Text('Fill in your details. The admin checks them and approves your account before you can log in.',
-                    style: TextStyle(color: Colors.grey.shade700)),
+                    style: TextStyle(color: AppColors.body)),
                 const SizedBox(height: 16),
                 TextFormField(
                   controller: _name,
@@ -114,7 +115,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 ),
                 if (_error != null) ...[
                   const SizedBox(height: 12),
-                  Text(_error!, style: TextStyle(color: Colors.red.shade700)),
+                  Text(_error!, style: TextStyle(color: AppColors.danger)),
                 ],
                 const SizedBox(height: 20),
                 SizedBox(

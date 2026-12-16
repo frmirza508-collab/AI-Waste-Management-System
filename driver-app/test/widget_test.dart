@@ -3,13 +3,17 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:driver_app/models.dart';
 import 'package:driver_app/screens/login_screen.dart';
+import 'package:driver_app/screens/change_password_screen.dart';
+import 'package:driver_app/screens/forgot_password_screen.dart';
 import 'package:driver_app/screens/register_screen.dart';
+import 'package:driver_app/widgets.dart';
 
 void main() {
   testWidgets('login screen shows the driver form and validates it', (tester) async {
     await tester.pumpWidget(MaterialApp(home: LoginScreen(onLoggedIn: () {})));
-    expect(find.text('Driver Login'), findsOneWidget);
-    await tester.tap(find.text('Sign in'));
+    expect(find.text('Sign in'), findsNWidgets(2)); // heading + button
+    expect(find.text('Forgot password?'), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilledButton, 'Sign in'));
     await tester.pump();
     expect(find.text('Enter your email'), findsOneWidget);
     expect(find.text('Enter your password'), findsOneWidget);
@@ -23,6 +27,29 @@ void main() {
     await tester.pump();
     expect(find.text('Enter your name'), findsOneWidget);
     expect(find.text('Add an uppercase letter'), findsOneWidget);
+  });
+
+  testWidgets('forgot password screen validates the email first', (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: ForgotPasswordScreen()));
+    expect(find.text('Send reset token'), findsOneWidget);
+    await tester.tap(find.text('Send reset token'));
+    await tester.pump();
+    expect(find.text('Enter your email'), findsOneWidget);
+  });
+
+  testWidgets('change password screen applies the password rule', (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: ChangePasswordScreen()));
+    await tester.enterText(find.byType(TextFormField).at(0), 'Old-pass1');
+    await tester.enterText(find.byType(TextFormField).at(1), 'short');
+    await tester.tap(find.widgetWithText(FilledButton, 'Change password'));
+    await tester.pump();
+    expect(find.text('Use at least 8 characters'), findsOneWidget);
+  });
+
+  test('password rule matches the backend', () {
+    expect(passwordRule('abcdefgh'), 'Add an uppercase letter');
+    expect(passwordRule('Abcdefgh'), 'Add a digit');
+    expect(passwordRule('Abcdefg1'), isNull);
   });
 
   test('route JSON from the backend is parsed', () {

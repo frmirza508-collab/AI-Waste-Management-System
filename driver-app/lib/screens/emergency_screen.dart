@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../api.dart';
 import '../models.dart';
+import '../theme.dart';
 import '../widgets.dart';
 
 /// Report a vehicle breakdown, heavy traffic, road blockage or other problem.
@@ -106,7 +107,7 @@ class _EmergencyScreenState extends State<EmergencyScreen> {
             SizedBox(
               width: double.infinity,
               child: FilledButton.icon(
-                style: FilledButton.styleFrom(backgroundColor: Colors.red.shade700),
+                style: FilledButton.styleFrom(backgroundColor: AppColors.danger),
                 onPressed: _sending ? null : _send,
                 icon: _sending
                     ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
