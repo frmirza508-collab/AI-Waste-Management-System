@@ -1,4 +1,42 @@
 @import "tailwindcss";
 
+/*
+  Design tokens (planned with ui-ux-pro-max: Swiss / minimal app shell, dense data UI).
+  One brand colour (emerald 700) on slate neutrals. Status colours are used only for status.
+*/
+@theme {
+  --font-sans: "Fira Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "Fira Code", ui-monospace, "Cascadia Code", Consolas, monospace;
+
+  --color-brand-50: #ecfdf5;
+  --color-brand-100: #d1fae5;
+  --color-brand-200: #a7f3d0;
+  --color-brand-500: #10b981;
+  --color-brand-600: #059669;
+  --color-brand-700: #047857; /* primary: 5.5:1 on white */
+  --color-brand-800: #065f46;
+  --color-brand-900: #064e3b;
+
+  --color-canvas: #f4f6f5;   /* app background, a touch warmer than slate-50 */
+  --color-ink: #0f172a;      /* body text */
+  --color-line: #e2e8f0;     /* 1px borders */
+}
+
+html { -webkit-font-smoothing: antialiased; }
+body { background: var(--color-canvas); color: var(--color-ink); font-family: var(--font-sans); }
+
+/* visible keyboard focus everywhere, never removed */
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--color-brand-700);
+  outline-offset: 2px;
+}
+
+/* numbers line up in tables */
+.num { font-variant-numeric: tabular-nums; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+
 /* Leaflet needs an explicit height on the map container */
-.leaflet-container { width: 100%; height: 100%; border-radius: 0.75rem; z-index: 0; }
+.leaflet-container { width: 100%; height: 100%; border-radius: 0.5rem; z-index: 0; }

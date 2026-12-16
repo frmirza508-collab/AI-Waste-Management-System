@@ -166,7 +166,7 @@ function GoogleMapView({ markers, lines = [], height = 420, autoFit = true, cent
 export function fillColor(fill: number, threshold: number) {
   if (fill >= threshold) return '#dc2626'
   if (fill >= threshold * 0.6) return '#f59e0b'
-  return '#10b981'
+  return '#047857'
 }
 
 export function DustbinMap({ bins, threshold, height }: { bins: Dustbin[]; threshold: number; height?: number }) {

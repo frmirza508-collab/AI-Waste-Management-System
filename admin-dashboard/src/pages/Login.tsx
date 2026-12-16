@@ -1,121 +1,223 @@
-import { useState, type FormEvent } from 'react'
-import { Navigate, useLocation, useNavigate } from 'react-router-dom'
+import { ArrowLeft, Eye, EyeOff, KeyRound, LogIn, Trash2 } from 'lucide-react'
+import { useState, type FormEvent, type ReactNode } from 'react'
+import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 
 import { api, errorMessage } from '../api/client'
 import { useAuth } from '../auth/AuthContext'
-import { Button, Field, inputCls, Modal } from '../components/ui'
+import { Button, Field, inputCls } from '../components/ui'
+
+type Mode = 'login' | 'forgot' | 'reset'
+
+// what each login-rule failure means for the person at the keyboard
+const LOGIN_HINTS: Record<string, string> = {
+  'Account suspended': 'Your account is suspended. Ask another administrator to reactivate it.',
+  'Access denied': 'This account is not an administrator. Drivers sign in from the driver app.',
+}
 
 export default function Login() {
-  const { user, login } = useAuth()
+  const { user } = useAuth()
+  const [params] = useSearchParams()
+  const [mode, setMode] = useState<Mode>(params.get('token') ? 'reset' : 'login')
+  const [notice, setNotice] = useState('')
+  const [resetToken, setResetToken] = useState(params.get('token') ?? '')
+
+  if (user) return <Navigate to="/" replace />
+
+  return (
+    <div className="grid min-h-screen lg:grid-cols-[1fr_minmax(0,560px)]">
+      {/* left: plain product statement, no stats or illustrations */}
+      <aside className="hidden flex-col justify-between bg-slate-900 p-10 text-slate-300 lg:flex">
+        <div className="flex items-center gap-2.5">
+          <span className="flex size-8 items-center justify-center rounded-md bg-brand-700"><Trash2 className="size-4 text-white" aria-hidden /></span>
+          <span className="text-sm font-semibold text-white">Zero Touch</span>
+        </div>
+        <div className="max-w-md">
+          <h2 className="text-2xl font-semibold leading-snug text-white">AI-Based Zero Touched Management System for Waste Management</h2>
+          <p className="mt-3 text-sm leading-relaxed text-slate-400">
+            Admin console for dustbins, drivers, vehicles and accounts. Fill levels are simulated from each
+            dustbin's accumulation rate; there are no physical sensors in this build.
+          </p>
+        </div>
+        <p className="text-xs text-slate-500">Final year project</p>
+      </aside>
+
+      <main className="flex items-center justify-center bg-white px-5 py-10">
+        <div className="w-full max-w-sm">
+          <div className="mb-8 flex items-center gap-2.5 lg:hidden">
+            <span className="flex size-8 items-center justify-center rounded-md bg-brand-700"><Trash2 className="size-4 text-white" aria-hidden /></span>
+            <span className="text-sm font-semibold text-slate-900">Zero Touch · Admin</span>
+          </div>
+          {notice && <p role="status" className="mb-5 rounded-md border border-brand-200 bg-brand-50 px-3 py-2.5 text-sm text-brand-800">{notice}</p>}
+          {mode === 'login' && <LoginForm onForgot={() => { setNotice(''); setMode('forgot') }} />}
+          {mode === 'forgot' && (
+            <ForgotForm
+              onBack={() => setMode('login')}
+              onSent={(msg, token) => { setNotice(msg); setResetToken(token ?? ''); setMode('reset') }}
+            />
+          )}
+          {mode === 'reset' && (
+            <ResetForm
+              initialToken={resetToken}
+              onBack={() => { setNotice(''); setMode('login') }}
+              onDone={() => { setNotice('Password updated. Sign in with your new password.'); setMode('login') }}
+            />
+          )}
+        </div>
+      </main>
+    </div>
+  )
+}
+
+function Heading({ title, text }: { title: string; text: string }) {
+  return (
+    <div className="mb-6">
+      <h1 className="text-xl font-semibold tracking-tight text-slate-900">{title}</h1>
+      <p className="mt-1 text-sm text-slate-600">{text}</p>
+    </div>
+  )
+}
+
+function FormError({ children }: { children: ReactNode }) {
+  return <div role="alert" className="rounded-md border border-red-200 bg-red-50 px-3 py-2.5 text-sm text-red-800">{children}</div>
+}
+
+function PasswordInput({ value, onChange, autoComplete, id }: { value: string; onChange: (v: string) => void; autoComplete: string; id?: string }) {
+  const [show, setShow] = useState(false)
+  return (
+    <div className="relative">
+      <input id={id} className={`${inputCls} pr-10`} type={show ? 'text' : 'password'} required autoComplete={autoComplete}
+        value={value} onChange={(e) => onChange(e.target.value)} />
+      <button type="button" onClick={() => setShow(!show)} aria-label={show ? 'Hide password' : 'Show password'}
+        className="absolute right-1 top-1/2 inline-flex size-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded text-slate-500 hover:text-slate-800">
+        {show ? <EyeOff className="size-4" aria-hidden /> : <Eye className="size-4" aria-hidden />}
+      </button>
+    </div>
+  )
+}
+
+function LoginForm({ onForgot }: { onForgot: () => void }) {
+  const { login } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
-  const [forgotOpen, setForgotOpen] = useState(false)
-
-  if (user) return <Navigate to="/" replace />
 
   const submit = async (e: FormEvent) => {
     e.preventDefault()
     setError('')
     setBusy(true)
     try {
-      await login(email, password)
+      await login(email, password) // always uses interface "admin"
       navigate((location.state as { from?: string })?.from ?? '/', { replace: true })
     } catch (err) {
-      setError(errorMessage(err))
+      const msg = errorMessage(err)
+      setError(LOGIN_HINTS[msg] ?? msg)
     } finally {
       setBusy(false)
     }
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-emerald-700 to-slate-900 p-4">
-      <div className="w-full max-w-sm rounded-2xl bg-white p-8 shadow-2xl">
-        <div className="mb-6 text-center">
-          <div className="text-4xl">♻</div>
-          <h1 className="mt-2 text-xl font-bold text-slate-900">Admin Login</h1>
-          <p className="text-sm text-slate-500">AI-Based Zero Touched Waste Management</p>
+    <>
+      <Heading title="Sign in" text="Administrator accounts only." />
+      <form onSubmit={submit} className="space-y-4" noValidate={false}>
+        <Field label="Email">
+          <input className={inputCls} type="email" required autoComplete="username" autoFocus value={email} onChange={(e) => setEmail(e.target.value)} />
+        </Field>
+        <div>
+          <div className="mb-1.5 flex items-center justify-between">
+            <label htmlFor="pw" className="text-[13px] font-medium text-slate-800">Password</label>
+            <button type="button" onClick={onForgot} className="cursor-pointer text-[13px] font-medium text-brand-700 hover:underline">Forgot password?</button>
+          </div>
+          <PasswordInput id="pw" value={password} onChange={setPassword} autoComplete="current-password" />
         </div>
-        <form onSubmit={submit} className="space-y-4">
-          <Field label="Email">
-            <input className={inputCls} type="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoFocus />
-          </Field>
-          <Field label="Password">
-            <input className={inputCls} type="password" required value={password} onChange={(e) => setPassword(e.target.value)} />
-          </Field>
-          {error && <div className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</div>}
-          <Button type="submit" className="w-full" disabled={busy}>{busy ? 'Signing in...' : 'Sign in'}</Button>
-        </form>
-        <button className="mt-4 w-full text-center text-sm text-emerald-700 hover:underline" onClick={() => setForgotOpen(true)}>
-          Forgot password?
-        </button>
-      </div>
-      <ForgotPassword open={forgotOpen} onClose={() => setForgotOpen(false)} />
-    </div>
+        {error && <FormError>{error}</FormError>}
+        <Button type="submit" className="w-full" loading={busy} icon={LogIn}>Sign in</Button>
+      </form>
+    </>
   )
 }
 
-function ForgotPassword({ open, onClose }: { open: boolean; onClose: () => void }) {
+function ForgotForm({ onBack, onSent }: { onBack: () => void; onSent: (msg: string, token?: string) => void }) {
   const [email, setEmail] = useState('')
-  const [token, setToken] = useState('')
-  const [newPassword, setNewPassword] = useState('')
-  const [msg, setMsg] = useState('')
   const [error, setError] = useState('')
-  const [step, setStep] = useState<'email' | 'reset'>('email')
-
-  const requestToken = async (e: FormEvent) => {
+  const [busy, setBusy] = useState(false)
+  const submit = async (e: FormEvent) => {
     e.preventDefault()
     setError('')
+    setBusy(true)
     try {
       const { data } = await api.post('/auth/forgot-password', { email })
-      setMsg(data.message)
-      // there is no email service; in development the backend returns the token directly
-      if (data.reset_token) setToken(data.reset_token)
-      setStep('reset')
+      // no email service in this project: with DEV_RETURN_RESET_TOKEN=true the backend returns the token
+      onSent(data.reset_token ? `${data.message}. Development mode: the reset token was filled in below.` : data.message, data.reset_token)
     } catch (err) {
       setError(errorMessage(err))
+    } finally {
+      setBusy(false)
     }
   }
-
-  const reset = async (e: FormEvent) => {
-    e.preventDefault()
-    setError('')
-    try {
-      const { data } = await api.post('/auth/reset-password', { token, new_password: newPassword })
-      setMsg(`${data.message}. You can now sign in.`)
-      setStep('email')
-      setToken('')
-      setNewPassword('')
-    } catch (err) {
-      setError(errorMessage(err))
-    }
-  }
-
   return (
-    <Modal open={open} title="Reset password" onClose={onClose}>
-      {msg && <div className="mb-3 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800">{msg}</div>}
-      {error && <div className="mb-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</div>}
-      {step === 'email' ? (
-        <form onSubmit={requestToken} className="space-y-3">
-          <Field label="Account email">
-            <input className={inputCls} type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
-          </Field>
-          <Button type="submit">Send reset token</Button>
-        </form>
-      ) : (
-        <form onSubmit={reset} className="space-y-3">
-          <Field label="Reset token" hint="Filled in automatically in development mode (DEV_RETURN_RESET_TOKEN=true).">
-            <input className={inputCls} required value={token} onChange={(e) => setToken(e.target.value)} />
-          </Field>
-          <Field label="New password" hint="At least 8 characters with upper case, lower case and a digit.">
-            <input className={inputCls} type="password" required value={newPassword} onChange={(e) => setNewPassword(e.target.value)} />
-          </Field>
-          <Button type="submit">Reset password</Button>
-        </form>
-      )}
-    </Modal>
+    <>
+      <BackLink onClick={onBack} />
+      <Heading title="Forgot password" text="Enter your account email and we will issue a reset token." />
+      <form onSubmit={submit} className="space-y-4">
+        <Field label="Email">
+          <input className={inputCls} type="email" required autoComplete="username" autoFocus value={email} onChange={(e) => setEmail(e.target.value)} />
+        </Field>
+        {error && <FormError>{error}</FormError>}
+        <Button type="submit" className="w-full" loading={busy} icon={KeyRound}>Send reset token</Button>
+      </form>
+    </>
+  )
+}
+
+function ResetForm({ initialToken, onBack, onDone }: { initialToken: string; onBack: () => void; onDone: () => void }) {
+  const [token, setToken] = useState(initialToken)
+  const [pw, setPw] = useState('')
+  const [pw2, setPw2] = useState('')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const submit = async (e: FormEvent) => {
+    e.preventDefault()
+    if (pw !== pw2) return setError('The two passwords do not match.')
+    setError('')
+    setBusy(true)
+    try {
+      await api.post('/auth/reset-password', { token, new_password: pw })
+      onDone()
+    } catch (err) {
+      setError(errorMessage(err))
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <>
+      <BackLink onClick={onBack} />
+      <Heading title="Set a new password" text="Tokens expire after 15 minutes and work once." />
+      <form onSubmit={submit} className="space-y-4">
+        <Field label="Reset token">
+          <input className={`${inputCls} font-mono text-xs`} required value={token} onChange={(e) => setToken(e.target.value)} />
+        </Field>
+        <Field label="New password" hint="At least 8 characters, with upper case, lower case and a digit.">
+          <PasswordInput value={pw} onChange={setPw} autoComplete="new-password" />
+        </Field>
+        <Field label="Confirm new password">
+          <PasswordInput value={pw2} onChange={setPw2} autoComplete="new-password" />
+        </Field>
+        {error && <FormError>{error}</FormError>}
+        <Button type="submit" className="w-full" loading={busy}>Update password</Button>
+      </form>
+    </>
+  )
+}
+
+function BackLink({ onClick }: { onClick: () => void }) {
+  return (
+    <button type="button" onClick={onClick} className="mb-6 inline-flex cursor-pointer items-center gap-1 text-[13px] font-medium text-slate-600 hover:text-slate-900">
+      <ArrowLeft className="size-4" aria-hidden /> Back to sign in
+    </button>
   )
 }

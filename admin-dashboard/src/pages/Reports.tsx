@@ -8,7 +8,7 @@ import { SyntheticNote } from '../components/Suggestions'
 import { Badge, Button, Card, ErrorBox, inputCls, Loading, PageHeader, StatCard, statusTone, Table, td } from '../components/ui'
 import { fmtDateTime, label } from '../lib/format'
 
-const PIE = ['#dc2626', '#f59e0b', '#8b5cf6', '#64748b']
+const PIE = ['#dc2626', '#f59e0b', '#0e7490', '#64748b']
 
 export default function Reports() {
   const qc = useQueryClient()
@@ -45,7 +45,7 @@ export default function Reports() {
                   <Tooltip />
                   <Legend />
                   <Bar dataKey="created" fill="#f59e0b" radius={[3, 3, 0, 0]} />
-                  <Bar dataKey="completed" fill="#10b981" radius={[3, 3, 0, 0]} />
+                  <Bar dataKey="completed" fill="#047857" radius={[3, 3, 0, 0]} />
                   <Bar dataKey="cancelled" fill="#94a3b8" radius={[3, 3, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
@@ -66,7 +66,7 @@ export default function Reports() {
                     <YAxis allowDecimals={false} fontSize={11} />
                     <Tooltip />
                     <Legend />
-                    <Bar dataKey="completed" fill="#10b981" />
+                    <Bar dataKey="completed" fill="#047857" />
                     <Bar dataKey="open" fill="#0ea5e9" />
                     <Bar dataKey="reassigned_away" name="reassigned away" fill="#f59e0b" />
                   </BarChart>
@@ -96,7 +96,7 @@ export default function Reports() {
               <div className="grid grid-cols-3 gap-2 text-center">
                 <div><div className="text-2xl font-bold">{emerg.data!.total}</div><div className="text-xs text-slate-500">Total</div></div>
                 <div><div className="text-2xl font-bold text-red-600">{emerg.data!.open}</div><div className="text-xs text-slate-500">Open</div></div>
-                <div><div className="text-2xl font-bold text-emerald-600">{emerg.data!.resolved}</div><div className="text-xs text-slate-500">Resolved</div></div>
+                <div><div className="text-2xl font-bold text-brand-600">{emerg.data!.resolved}</div><div className="text-xs text-slate-500">Resolved</div></div>
               </div>
               <div className="h-56">
                 {typeData.length === 0 ? <div className="pt-16 text-center text-sm text-slate-400">No emergencies yet.</div> : (
@@ -137,7 +137,7 @@ export default function Reports() {
                     {model.data!.confusion_matrix.map((row, i) => (
                       <tr key={i}>
                         <th className="pr-3 text-right text-xs text-slate-500">{i === 0 ? 'Actual not suitable' : 'Actual suitable'}</th>
-                        {row.map((v, j) => <td key={j} className={`px-6 py-3 font-semibold ${i === j ? 'bg-emerald-100 text-emerald-900' : 'bg-red-50 text-red-800'}`}>{v}</td>)}
+                        {row.map((v, j) => <td key={j} className={`px-6 py-3 font-semibold ${i === j ? 'bg-brand-100 text-brand-900' : 'bg-red-50 text-red-800'}`}>{v}</td>)}
                       </tr>
                     ))}
                   </tbody>
@@ -187,7 +187,7 @@ function ForecastModelCard() {
           <p className="text-sm text-slate-600">
             Predicts the <strong>{d.target}</strong> from ultrasonic fill level, fill speed, time of day, area type, bin size,
             temperature and gas readings. Dataset: {d.raw_readings.toLocaleString()} raw sensor readings ({d.bins} bins × {d.days} days, hourly,
-            {' '}{d.sensor_errors} faulty readings removed) → {d.dataset_rows.toLocaleString()} labelled rows. Split {d.split}.
+            {' '}{d.sensor_errors} faulty readings removed) to {d.dataset_rows.toLocaleString()} labelled rows. Split {d.split}.
           </p>
           <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
             <StatCard label="Mean abs. error" value={`${d.mae_hours.toFixed(1)} h`} tone="blue" />
@@ -205,7 +205,7 @@ function ForecastModelCard() {
                   <XAxis type="number" fontSize={11} />
                   <YAxis type="category" dataKey="name" width={150} fontSize={11} />
                   <Tooltip />
-                  <Bar dataKey="value" fill="#10b981" radius={[0, 3, 3, 0]} />
+                  <Bar dataKey="value" fill="#047857" radius={[0, 3, 3, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>

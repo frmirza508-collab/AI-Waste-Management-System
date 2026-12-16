@@ -25,7 +25,7 @@ export default function Settings() {
 }
 
 function Saved({ show }: { show: boolean }) {
-  return show ? <span className="text-sm text-emerald-700">✓ Saved</span> : null
+  return show ? <span className="text-sm text-brand-700">Saved</span> : null
 }
 
 function SystemSettingsCard() {

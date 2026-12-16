@@ -117,3 +117,9 @@ export interface SystemSettings {
   simulator_interval_seconds: number; depot_latitude: number; depot_longitude: number; updated_at: string
   google_maps_enabled: boolean
 }
+
+/** GET /fill-levels/latest: values are simulated (no physical sensors). */
+export interface FillLevelStatus {
+  dustbin_id: number; code: string; location: string; fill_percentage: number; accumulation_rate: number
+  is_simulated: boolean; needs_collection: boolean; threshold: number; last_reading_at: string | null
+}

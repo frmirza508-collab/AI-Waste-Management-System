@@ -28,7 +28,7 @@ export default function RoutesPage() {
     markers = [
       { id: 'start', lat: start[0], lng: start[1], color: '#0f172a', size: 22, label: 'S', popup: <strong>Start point</strong> },
       ...current.stops.map((s) => ({
-        id: s.sequence, lat: s.latitude, lng: s.longitude, color: '#10b981', size: 22, label: String(s.sequence),
+        id: s.sequence, lat: s.latitude, lng: s.longitude, color: '#047857', size: 22, label: String(s.sequence),
         popup: <>Stop {s.sequence}: {s.dustbin?.code}<br />{s.dustbin?.location}</>,
       })),
     ]
@@ -47,7 +47,7 @@ export default function RoutesPage() {
               {drivers.data.map((d) => {
                 const r = routeOf(d.id)
                 return (
-                  <li key={d.id} className={`flex items-center gap-2 rounded-lg px-2 py-2.5 ${selected === d.id ? 'bg-emerald-50' : ''}`}>
+                  <li key={d.id} className={`flex items-center gap-2 rounded-lg px-2 py-2.5 ${selected === d.id ? 'bg-brand-50' : ''}`}>
                     <button className="min-w-0 flex-1 text-left" onClick={() => setSelected(d.id)}>
                       <div className="font-medium text-slate-800">{d.name} <span className="text-xs text-slate-400">{d.code}</span></div>
                       <div className="text-xs text-slate-500">

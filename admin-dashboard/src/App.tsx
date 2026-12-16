@@ -8,6 +8,7 @@ import Dustbins from './pages/Dustbins'
 import Emergencies from './pages/Emergencies'
 import Login from './pages/Login'
 import Notifications from './pages/Notifications'
+import Profile from './pages/Profile'
 import Reports from './pages/Reports'
 import RoutesPage from './pages/Routes'
 import Settings from './pages/Settings'
@@ -31,6 +32,7 @@ export default function App() {
         <Route path="/notifications" element={<Notifications />} />
         <Route path="/reports" element={<Reports />} />
         <Route path="/settings" element={<Settings />} />
+        <Route path="/profile" element={<Profile />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

@@ -35,7 +35,7 @@ export default function Notifications() {
         {alerts.isLoading ? <Loading /> : alerts.error ? <ErrorBox error={alerts.error} /> : !alerts.data?.length ? <Empty text="Nothing here." /> : (
           <ul className="divide-y divide-slate-100">
             {alerts.data.map((a) => (
-              <li key={a.id} className={`flex flex-wrap items-start gap-3 px-2 py-3 ${a.is_read ? '' : 'bg-emerald-50/50'}`}>
+              <li key={a.id} className={`flex flex-wrap items-start gap-3 px-2 py-3 ${a.is_read ? '' : 'bg-brand-50/50'}`}>
                 <div className="flex w-28 flex-col gap-1">
                   <Badge tone={statusTone[a.severity]}>{a.severity}</Badge>
                   <span className="text-xs text-slate-400">{a.type}</span>
@@ -46,7 +46,7 @@ export default function Notifications() {
                   <div className="mt-1 text-xs text-slate-400">{fmtDateTime(a.created_at)}</div>
                 </div>
                 <div className="flex gap-1">
-                  <Link to={LINK[a.type]} className="rounded-lg px-2.5 py-1 text-xs text-emerald-700 hover:bg-emerald-50">Open</Link>
+                  <Link to={LINK[a.type]} className="rounded-lg px-2.5 py-1 text-xs text-brand-700 hover:bg-brand-50">Open</Link>
                   {!a.is_read && <Button size="sm" variant="secondary" onClick={() => read.mutate(a.id)}>Mark read</Button>}
                 </div>
               </li>

@@ -22,7 +22,7 @@ export function SuggestionList({ items, onPick, busy, pickLabel = 'Assign' }:
           <div className="w-32">
             <div className="flex justify-between text-xs text-slate-500"><span>score</span><span className="font-semibold text-slate-700">{s.score.toFixed(0)}</span></div>
             <div className="mt-1 h-2 overflow-hidden rounded-full bg-slate-200">
-              <div className={`h-full ${s.recommended ? 'bg-emerald-500' : 'bg-amber-400'}`} style={{ width: `${s.score}%` }} />
+              <div className={`h-full ${s.recommended ? 'bg-brand-500' : 'bg-amber-400'}`} style={{ width: `${s.score}%` }} />
             </div>
           </div>
           <Button size="sm" onClick={() => onPick(s.driver_id)} disabled={busy}>{pickLabel}</Button>
@@ -33,5 +33,5 @@ export function SuggestionList({ items, onPick, busy, pickLabel = 'Assign' }:
 }
 
 export function SyntheticNote({ text }: { text: string }) {
-  return <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">⚠ {text}</div>
+  return <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">{text}</div>
 }
