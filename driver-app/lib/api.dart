@@ -88,9 +88,15 @@ class Api {
     if (body != null) request.body = jsonEncode(body);
     late http.Response res;
     try {
-      res = await http.Response.fromStream(await request.send()).timeout(const Duration(seconds: 20));
+      // the timeout covers connecting too, so a wrong address fails in seconds instead of hanging
+      res = await (() async => http.Response.fromStream(await request.send()))().timeout(const Duration(seconds: 15));
     } catch (_) {
-      throw ApiException('Cannot reach the server at $baseUrl. Check the connection and that the backend is running.');
+      throw ApiException(Uri.tryParse(baseUrl)?.host == '10.0.2.2'
+          ? 'Cannot reach $baseUrl. That address only works in the Android emulator. On a phone, go to the sign-in '
+              'screen, tap the server button (top right) and enter the server address, for example '
+              'http://192.168.1.10:8000 (your PC\'s Wi-Fi IP, same Wi-Fi as the phone).'
+          : 'Cannot reach the server at $baseUrl. Check that the phone is on the same Wi-Fi as the server (or that '
+              'the online server is up), and the address under the server button on the sign-in screen.');
     }
     final data = res.body.isEmpty ? null : jsonDecode(utf8.decode(res.bodyBytes));
     if (res.statusCode >= 200 && res.statusCode < 300) return data;
