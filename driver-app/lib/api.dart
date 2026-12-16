@@ -17,6 +17,8 @@ const String _apiUrlFromBuild = String.fromEnvironment('API_URL');
 const String onlineApiUrl = 'https://ztwm-fyp-api.onrender.com'; // render.yaml
 const String serverInfoUrl =
     'https://raw.githubusercontent.com/frmirza508-collab/AI-Waste-Management-System/main/server.json';
+const String serverInfoApi =
+    'https://api.github.com/repos/frmirza508-collab/AI-Waste-Management-System/contents/server.json?ref=main';
 
 /// The web app is served next to the API (the public link from this PC), except the copy on GitHub Pages,
 /// which keeps one fixed address for iPhones and looks the API up in server.json like the phone apps.
@@ -60,9 +62,14 @@ class Api {
   Future<bool> findServer() async {
     if (_apiUrlFromBuild.isNotEmpty || _webNextToApi) return false;
     try {
-      final res = await http
-          .get(Uri.parse('$serverInfoUrl?t=${DateTime.now().millisecondsSinceEpoch}'))
-          .timeout(const Duration(seconds: 6));
+      final t = DateTime.now().millisecondsSinceEpoch;
+      // the GitHub API has a new link at once (60 lookups an hour per network); raw.githubusercontent.com
+      // can hand out the old copy for up to 5 minutes, so it is only the fallback
+      var res = await http.get(Uri.parse('$serverInfoApi&t=$t'),
+          headers: {'Accept': 'application/vnd.github.raw'}).timeout(const Duration(seconds: 6));
+      if (res.statusCode != 200) {
+        res = await http.get(Uri.parse('$serverInfoUrl?t=$t')).timeout(const Duration(seconds: 6));
+      }
       if (res.statusCode != 200) return false;
       final url = (jsonDecode(res.body) as Map<String, dynamic>)['api'] as String?;
       final clean = url?.trim().replaceAll(RegExp(r'/+$'), '');
