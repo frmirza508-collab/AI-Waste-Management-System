@@ -10,6 +10,10 @@ export default defineConfig({
   preview: {
     port: 4173,
     allowedHosts: ['.trycloudflare.com', '.lhr.life', '.serveo.net', '.serveousercontent.com'],
+    // the driver web app on GitHub Pages (fixed address for iPhones) calls the API through this server
+    cors: {
+      origin: [/^https?:\/\/(?:(?:[^:]+\.)?localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/, 'https://frmirza508-collab.github.io'],
+    },
     proxy: {
       '/api': {
         target: 'http://localhost:8000',
