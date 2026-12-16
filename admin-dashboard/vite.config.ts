@@ -12,6 +12,7 @@ export default defineConfig(({ mode }) => ({
   // backend on this PC), the driver web app at /driver/. Built with VITE_API_URL=/api.
   preview: {
     port: 4173,
+    host: '127.0.0.1', // the ssh tunnel forwards to 127.0.0.1; "localhost" may listen on ::1 only (tunnel gave 502)
     allowedHosts: ['.trycloudflare.com', '.lhr.life', '.serveo.net', '.serveousercontent.com'],
     // the dashboard and driver web app on GitHub Pages (fixed addresses) call the API through this server
     cors: {
