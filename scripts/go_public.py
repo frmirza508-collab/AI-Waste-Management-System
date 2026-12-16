@@ -27,8 +27,8 @@ BACKEND = ROOT / "backend"
 DASHBOARD = ROOT / "admin-dashboard"
 SSH = ["ssh", "-o", "StrictHostKeyChecking=accept-new", "-o", "ServerAliveInterval=30", "-o", "ExitOnForwardFailure=yes"]
 TUNNELS = [  # (ssh arguments, pattern of the public link it prints)
-    (["-R", "80:localhost:4173", "serveo.net"], re.compile(r"https://[a-z0-9-]+\.serveousercontent\.com")),
-    (["-R", "80:localhost:4173", "nokey@localhost.run"], re.compile(r"https://[a-z0-9]+\.(?:app\.)?lhr\.life")),
+    (["-R", "80:127.0.0.1:4173", "serveo.net"], re.compile(r"https://[a-z0-9-]+\.serveousercontent\.com")),
+    (["-R", "80:127.0.0.1:4173", "nokey@localhost.run"], re.compile(r"https://[a-z0-9]+\.(?:app\.)?lhr\.life")),
 ]
 PAGES = "https://frmirza508-collab.github.io/AI-Waste-Management-System/"
 # authored as the deployment owner (see README > Team)
@@ -79,11 +79,11 @@ def main() -> None:
             sys.exit("the backend did not start")
     if not (DASHBOARD / "dist" / "index.html").exists():
         sys.exit("admin-dashboard/dist is missing: build it first (README > Public link)")
-    if not up("http://localhost:4173/"):
+    if not up("http://127.0.0.1:4173/"):
         print("serving the dashboard ...")
         npx = shutil.which("npx") or shutil.which("npx.cmd") or r"D:\Development\Apps\npx.cmd"
         procs.append(subprocess.Popen([npx, "vite", "preview", "--port", "4173", "--strictPort"], cwd=DASHBOARD))
-        if not wait_for("http://localhost:4173/", 60):
+        if not wait_for("http://127.0.0.1:4173/", 60):
             sys.exit("the dashboard server did not start")
 
     current, choice = None, 0
