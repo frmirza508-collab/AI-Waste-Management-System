@@ -9,7 +9,7 @@ export default defineConfig({
   // backend on this PC), the driver web app at /driver/. Built with VITE_API_URL=/api.
   preview: {
     port: 4173,
-    allowedHosts: ['.trycloudflare.com', '.lhr.life'],
+    allowedHosts: ['.trycloudflare.com', '.lhr.life', '.serveo.net', '.serveousercontent.com'],
     proxy: {
       '/api': {
         target: 'http://localhost:8000',
