@@ -1,5 +1,5 @@
 import { ArrowLeft, Eye, EyeOff, KeyRound, LogIn, Trash2 } from 'lucide-react'
-import { lazy, Suspense, useState, type FormEvent, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 
 import { api, errorMessage } from '../api/client'
@@ -129,6 +129,14 @@ function LoginForm({ onForgot }: { onForgot: () => void }) {
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [slow, setSlow] = useState(false)
+
+  // free hosting (Render) puts the API to sleep when idle; the first sign-in can take up to a minute
+  useEffect(() => {
+    if (!busy) return
+    const t = setTimeout(() => setSlow(true), 4000)
+    return () => clearTimeout(t)
+  }, [busy])
 
   const submit = async (e: FormEvent) => {
     e.preventDefault()
@@ -142,6 +150,7 @@ function LoginForm({ onForgot }: { onForgot: () => void }) {
       setError(LOGIN_HINTS[msg] ?? msg)
     } finally {
       setBusy(false)
+      setSlow(false)
     }
   }
 
@@ -161,6 +170,11 @@ function LoginForm({ onForgot }: { onForgot: () => void }) {
         </div>
         {error && <FormError>{error}</FormError>}
         <Button type="submit" className="h-11 w-full text-[15px]" loading={busy} icon={LogIn}>Sign in</Button>
+        {slow && (
+          <p role="status" className="text-center text-[13px] text-slate-600">
+            Starting the server. On free hosting it sleeps when idle and takes up to a minute to wake up.
+          </p>
+        )}
       </form>
     </>
   )
