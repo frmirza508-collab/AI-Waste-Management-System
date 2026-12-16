@@ -60,6 +60,25 @@ flutter pub get; flutter run     # flutter test, flutter analyze
 ```
 Driver logins are created by the admin: Drivers > Add driver > Create login.
 
+## Driver app install file (APK)
+```powershell
+cd driver-app
+flutter build apk --release
+# output: driver-app\build\app\outputs\flutter-apk\app-release.apk
+```
+On a real phone, open the server icon on the login screen and enter the backend URL
+(the deployed API, or `http://<PC-Wi-Fi-IP>:8000` with uvicorn started using `--host 0.0.0.0`).
+
+## Deploy (Render)
+`render.yaml` creates the API, a free PostgreSQL database and the dashboard as a static site.
+1. Push this repo to GitHub.
+2. Render > New > Blueprint > choose the repo.
+3. Fill in the prompted values: `FIRST_ADMIN_EMAIL`, `FIRST_ADMIN_PASSWORD`,
+   `CORS_ORIGINS` (the dashboard URL) and `VITE_API_URL` (the API URL).
+4. In the driver app, set the server to the API URL.
+
+Free Render services sleep when idle, so the first request after a pause takes about a minute.
+
 ## Docs
 - [Setup and running](docs/setup.md)
 - [API endpoints](docs/api.md) (72 endpoints, also at `/docs` when the server runs)
