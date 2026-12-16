@@ -50,6 +50,7 @@ def publish(link: str) -> None:
     info = {"api": link + "/api", "dashboard": link, "driver_web": link + "/driver/",
             "updated_at": datetime.now(timezone.utc).isoformat(timespec="seconds")}
     (ROOT / "server.json").write_text(json.dumps(info, indent=2) + "\n", encoding="utf-8")
+    subprocess.run(["git", "add", "server.json"], cwd=ROOT)
     subprocess.run(["git", *GIT_AUTHOR, "commit", "-q", "-m", "Public link: " + link, "--", "server.json"], cwd=ROOT)
     subprocess.run(["git", "pull", "-q", "--rebase", "origin", "main"], cwd=ROOT)
     subprocess.run(["git", "push", "-q", "origin", "HEAD"], cwd=ROOT)
