@@ -1,0 +1,37 @@
+# Cloud build of the driver app for iPhone (Codemagic gives free macOS build minutes).
+# Builds the iOS app, signs it with your Apple Developer account and uploads it to TestFlight.
+# Steps to set up once: docs/ios.md
+workflows:
+  ios-testflight:
+    name: Driver app - iOS to TestFlight
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    working_directory: driver-app
+    integrations:
+      app_store_connect: ZeroTouch ASC key   # name of the App Store Connect API key you add in Codemagic
+    environment:
+      flutter: stable
+      xcode: latest
+      cocoapods: default
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.fyp.wastemanagement.driverApp
+      vars:
+        APP_STORE_APPLE_ID: "0000000000"     # replace with the Apple ID number of the app from App Store Connect
+    scripts:
+      - name: Packages
+        script: flutter pub get
+      - name: Signing files
+        script: xcode-project use-profiles
+      - name: Pods
+        script: cd ios && pod install
+      - name: Build IPA
+        script: |
+          BUILD=$(($(app-store-connect get-latest-testflight-build-number "$APP_STORE_APPLE_ID") + 1))
+          flutter build ipa --release --build-number=$BUILD --export-options-plist=/Users/builder/export_options.plist
+    artifacts:
+      - build/ios/ipa/*.ipa
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true
