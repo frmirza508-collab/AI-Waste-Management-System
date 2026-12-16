@@ -11,13 +11,13 @@ cd backend
 uv venv --python 3.12 .venv
 uv pip install --python .venv -r requirements.txt
 copy .env.example .env          # then edit: SQLite line, SECRET_KEY, DEV_RETURN_RESET_TOKEN=true for dev
-.venv\Scripts\python -m scripts.seed_demo      # optional demo data (Lahore)
 .venv\Scripts\python -m scripts.train_model    # synthetic dataset + Random Forest (about 30 s)
 .venv\Scripts\python -m uvicorn app.main:app --reload
 ```
 - API: http://localhost:8000. Swagger: http://localhost:8000/docs
 - First admin comes from `.env` (`FIRST_ADMIN_EMAIL` / `FIRST_ADMIN_PASSWORD`, default `admin@example.com` / `Admin@12345`).
-- Demo driver logins: `ali@driver.com`, `bilal@driver.com`, ... with password `Driver@123` (driver interface only).
+- There is **no seed or demo data**. The database starts with only the first admin. Add dustbins, vehicles and drivers from the dashboard, then create each driver's login in Drivers or Accounts.
+- Fill levels only change through the simulator: `POST /fill-levels/simulate` (the "Simulate 1 hour" button) or the background loop (`SIMULATOR_AUTORUN=true` in `.env`, or the switch in Settings).
 - If the model file is missing, it is trained automatically on the first suggestion request.
 
 Tests (in-memory SQLite, about 15 s):

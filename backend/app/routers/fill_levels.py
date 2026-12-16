@@ -17,13 +17,17 @@ router = APIRouter(tags=["Fill levels"], dependencies=[Depends(require_admin)])
 @router.get("/fill-levels/latest", response_model=list[FillLevelStatus])
 def latest(db: Session = Depends(get_db)):
     threshold = get_threshold(db)
-    last = (select(FillLevelReading.dustbin_id, func.max(FillLevelReading.recorded_at).label("at"))
-            .group_by(FillLevelReading.dustbin_id).subquery())
-    rows = db.execute(select(Dustbin, last.c.at).outerjoin(last, last.c.dustbin_id == Dustbin.id)
+    last_id = (select(FillLevelReading.dustbin_id, func.max(FillLevelReading.id).label("rid"))
+               .group_by(FillLevelReading.dustbin_id).subquery())
+    rows = db.execute(select(Dustbin, FillLevelReading)
+                      .outerjoin(last_id, last_id.c.dustbin_id == Dustbin.id)
+                      .outerjoin(FillLevelReading, FillLevelReading.id == last_id.c.rid)
                       .where(Dustbin.status == DustbinStatus.active).order_by(Dustbin.code)).all()
     return [FillLevelStatus(dustbin_id=b.id, code=b.code, location=b.location,
-                            fill_percentage=b.fill_percentage, needs_collection=b.fill_percentage >= threshold,
-                            last_reading_at=at) for b, at in rows]
+                            fill_percentage=b.fill_percentage, accumulation_rate=b.accumulation_rate,
+                            is_simulated=r.is_simulated if r else True,
+                            needs_collection=b.fill_percentage >= threshold, threshold=threshold,
+                            last_reading_at=r.recorded_at if r else None) for b, r in rows]
 
 
 @router.post("/fill-levels/simulate", response_model=SimulateOut)

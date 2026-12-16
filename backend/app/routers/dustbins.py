@@ -31,13 +31,13 @@ def create_dustbin(data: DustbinCreate, db: Session = Depends(get_db)):
     code = data.code.upper()
     if db.scalar(select(Dustbin).where(Dustbin.code == code)):
         raise HTTPException(status.HTTP_409_CONFLICT, "Dustbin code already exists")
-    b = Dustbin(**data.model_dump(exclude={"fill_percentage"}))
+    b = Dustbin(**data.model_dump())
     b.code = code
     db.add(b)
     db.flush()
-    record_reading(db, b, data.fill_percentage, simulated=False)  # starting level
+    # a new bin starts empty; from here on its level only changes through the simulator
+    record_reading(db, b, 0.0, simulated=True)
     db.commit()
-    check_thresholds(db)  # a bin added already full gets its task straight away
     return to_out(b, get_threshold(db))
 
 

@@ -202,8 +202,7 @@ class DustbinCreate(BaseModel):
     longitude: float | None = Field(default=None, ge=-180, le=180)
     capacity_litres: float = Field(default=120, gt=0)
     waste_type: str = "General waste"
-    accumulation_rate: float = Field(default=2.0, ge=0, le=100)
-    fill_percentage: float = Field(default=0, ge=0, le=100)
+    accumulation_rate: float = Field(default=2.0, ge=0, le=100)  # percent per simulated hour
     area_type: AreaType = "residential"
 
 
@@ -309,8 +308,10 @@ class FillLevelStatus(BaseModel):
     code: str
     location: str
     fill_percentage: float
+    accumulation_rate: float = 0
     is_simulated: bool = True
     needs_collection: bool
+    threshold: float = 80
     last_reading_at: datetime | None
 
 

@@ -17,7 +17,7 @@ app/schemas.py, app/deps.py, app/services/simulator.py
 5. app/routers/fill_levels.py: GET /fill-levels/latest (needs_collection when fill >= FILL_THRESHOLD), POST /fill-levels/simulate, PUT /dustbins/{id}/fill-level.
 6. app/main.py: lifespan with create_all, seed first admin from .env, optional simulator loop, CORS for localhost:5173 and 3000, include routers.
 7. tests/ with in-memory SQLite (StaticPool) overriding get_db: login rules, dustbin CRUD, drivers, simulator.
-8. scripts/seed_demo.py
+8. No seed/demo data anywhere (seed_demo.py removed). Only the first admin is created, from .env.
 
 ## Later sprints
 Collection tasks -> ScenarioGenerator + CSV dataset + Random Forest -> AllocationService -> OR-Tools routes -> emergencies/reassignment/notifications -> reports.
@@ -26,11 +26,12 @@ Note: synthetic ML results must be labelled as synthetic, not real-world validat
 ## Progress
 Layout: backend/ (FastAPI, run commands from here), admin-dashboard/ (React), docs/.
 Tests: `cd backend; .venv/Scripts/python -m pytest -q`
-- [x] Phase 1: auth, users, drivers, vehicles, dustbins, fill levels, main.py, tests, seed_demo
+- [x] Phase 1: auth, users, drivers, vehicles, dustbins, fill levels, main.py, tests
+- [x] Sprint 1 clean-up (2026-12-16): seed_demo.py deleted, no fake data; new dustbins start at 0% and change only via the simulator; /fill-levels/latest returns accumulation_rate, is_simulated, threshold; 89 tests pass. Old local DB kept as backend/waste-demo-backup.db (gitignored)
 - [x] Phase 2: CollectionTask + Alert models, auto task/alert at threshold (no duplicates), /tasks, /notifications
 - [x] Phase 3: ScenarioGenerator (12 types x 500 cases = 36k rows), DataPreprocessor, ModelTrainer (RF), DriverAllocationModel, AllocationService, /allocation (synthetic data only, see docs/ml_report.md)
 - [x] Phase 4: OR-Tools route per driver (haversine; Google key optional), /routes
 - [x] Phase 5: Emergency + TaskReassignment, /emergencies (report, suggestions, reassign, resolve), /reassignments
-- [x] Phase 6: SystemSetting (threshold, simulator on/off + speed, depot) at /settings; /reports (summary, collection-history, driver-performance, emergency-stats, fill-distribution); seed_demo adds task history
+- [x] Phase 6: SystemSetting (threshold, simulator on/off + speed, depot) at /settings; /reports (summary, collection-history, driver-performance, emergency-stats, fill-distribution)
 - [x] Phase 7: admin-dashboard/ (login + 11 pages). Builds with `npm run build`; checked in the browser against the real backend (login rules, dashboard, ML assign, route map, emergency reassign, forms, mobile layout). Node is installed at D:/Development/Apps (not on the bash PATH by default).
 - Docs: README.md, docs/setup.md, docs/api.md (generated from OpenAPI), docs/er_summary.md, docs/ml_report.md

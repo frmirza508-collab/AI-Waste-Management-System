@@ -39,9 +39,43 @@ def test_manual_fill_level_and_needs_collection(client, auth):
 
 
 def test_simulate_endpoint(client, auth):
-    client.post("/dustbins", json={**BIN, "fill_percentage": 75}, headers=auth)
+    bid = client.post("/dustbins", json=BIN, headers=auth).json()["id"]
+    client.put(f"/dustbins/{bid}/fill-level", json={"fill_percentage": 75}, headers=auth)
     r = client.post("/fill-levels/simulate", json={"hours": 1}, headers=auth).json()
     assert r["bins_updated"] == 1 and r["bins_above_threshold"] == ["DB-0101"]
+
+
+def test_new_bin_starts_empty_and_ignores_starting_fill(client, auth):
+    r = client.post("/dustbins", json={**BIN, "fill_percentage": 90}, headers=auth).json()
+    assert r["fill_percentage"] == 0 and r["needs_collection"] is False
+    readings = client.get(f"/dustbins/{r['id']}/readings", headers=auth).json()
+    assert len(readings) == 1 and readings[0]["is_simulated"] is True
+
+
+def test_simulator_uses_each_bins_accumulation_rate(client, auth):
+    slow = client.post("/dustbins", json={**BIN, "code": "SLOW", "accumulation_rate": 1}, headers=auth).json()
+    fast = client.post("/dustbins", json={**BIN, "code": "FAST", "accumulation_rate": 20}, headers=auth).json()
+    client.post("/fill-levels/simulate", json={"hours": 2}, headers=auth)
+    levels = {x["code"]: x for x in client.get("/fill-levels/latest", headers=auth).json()}
+    assert 1.8 <= levels["SLOW"]["fill_percentage"] <= 2.2  # rate x hours, +/-10% noise
+    assert 36 <= levels["FAST"]["fill_percentage"] <= 44
+    assert levels["FAST"]["is_simulated"] is True and levels["FAST"]["accumulation_rate"] == 20
+    assert slow["id"] != fast["id"]
+
+
+def test_needs_collection_at_exact_threshold(client, auth):
+    bid = client.post("/dustbins", json=BIN, headers=auth).json()["id"]
+    client.put(f"/dustbins/{bid}/fill-level", json={"fill_percentage": 79.9}, headers=auth)
+    assert client.get("/fill-levels/latest", headers=auth).json()[0]["needs_collection"] is False
+    client.put(f"/dustbins/{bid}/fill-level", json={"fill_percentage": 80}, headers=auth)
+    row = client.get("/fill-levels/latest", headers=auth).json()[0]
+    assert row["needs_collection"] is True and row["threshold"] == 80
+
+
+def test_inactive_bins_hidden_from_latest(client, auth):
+    bid = client.post("/dustbins", json=BIN, headers=auth).json()["id"]
+    client.post(f"/dustbins/{bid}/deactivate", headers=auth)
+    assert client.get("/fill-levels/latest", headers=auth).json() == []
 
 
 def test_simulator_skips_inactive_and_caps_at_100(db):

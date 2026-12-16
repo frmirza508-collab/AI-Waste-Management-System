@@ -4,8 +4,11 @@ from tests.conftest import PASSWORD, login
 
 def new_bin(client, auth, code="DB-0101", fill=0, lat=31.50, lng=74.33, rate=5):
     body = {"code": code, "location": f"Street {code}", "latitude": lat, "longitude": lng,
-            "accumulation_rate": rate, "fill_percentage": fill}
-    return client.post("/dustbins", json=body, headers=auth).json()
+            "accumulation_rate": rate}
+    b = client.post("/dustbins", json=body, headers=auth).json()
+    if fill:  # new bins start empty; tests jump to a level with the manual override
+        b = client.put(f"/dustbins/{b['id']}/fill-level", json={"fill_percentage": fill}, headers=auth).json()
+    return b
 
 
 def new_driver(client, auth, name="Ali Raza", lat=31.51, lng=74.34, **extra):
