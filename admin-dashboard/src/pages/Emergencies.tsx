@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { api } from '../api/client'
 import type { Driver, Emergency, EmergencyDetail, EmergencySuggestions, EmergencyType } from '../api/types'
@@ -14,6 +14,11 @@ export default function Emergencies() {
   const [status, setStatus] = useState('reported')
   const [selected, setSelected] = useState<number | null>(null)
   const [reporting, setReporting] = useState(false)
+  const panelRef = useRef<HTMLDivElement>(null)
+  // on phones the panel sits under the list: bring it into view when a report is picked
+  useEffect(() => {
+    if (selected && window.innerWidth < 1280) panelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }, [selected])
   const list = useQuery({
     queryKey: ['emergencies', status],
     queryFn: async () => (await api.get<Emergency[]>(`/emergencies${status ? `?status=${status}` : ''}`)).data,
@@ -26,9 +31,13 @@ export default function Emergencies() {
         actions={<Button variant="danger" onClick={() => setReporting(true)}>+ Report for a driver</Button>} />
       <div className="grid gap-6 xl:grid-cols-5">
         <Card className="xl:col-span-2" title="Reports" actions={
-          <select className={`${inputCls} w-32`} value={status} onChange={(e) => { setStatus(e.target.value); setSelected(null) }}>
-            <option value="reported">Open</option><option value="resolved">Resolved</option><option value="">All</option>
-          </select>}>
+          <label className="flex items-center gap-2 text-sm text-slate-500">
+            Show
+            <select aria-label="Which reports to show" className={`${inputCls} w-36`} value={status}
+              onChange={(e) => { setStatus(e.target.value); setSelected(null) }}>
+              <option value="reported">Open reports</option><option value="resolved">Resolved reports</option><option value="">All reports</option>
+            </select>
+          </label>}>
           {list.isLoading ? <Loading /> : list.error ? <ErrorBox error={list.error} /> : !list.data?.length ? <Empty text="No emergencies." /> : (
             <ul className="divide-y divide-slate-100">
               {list.data.map((e) => (
@@ -46,9 +55,9 @@ export default function Emergencies() {
             </ul>
           )}
         </Card>
-        <div className="xl:col-span-3">
+        <div className="scroll-mt-4 xl:col-span-3" ref={panelRef}>
           {selected ? <EmergencyPanel id={selected} onChanged={() => qc.invalidateQueries()} /> : (
-            <Card><Empty text="Select an emergency to see affected tasks and replacement suggestions." /></Card>
+            <Card><Empty text="Pick a report to resolve it and to see affected tasks and replacement suggestions." /></Card>
           )}
         </div>
       </div>
@@ -84,7 +93,7 @@ function EmergencyPanel({ id, onChanged }: { id: number; onChanged: () => void }
   return (
     <div className="space-y-6">
       <Card title={`${label(e.type)} - ${e.driver?.name}`} actions={e.status === 'reported' && (
-        <Button variant="secondary" onClick={() => resolve.mutate()} disabled={resolve.isPending}>Mark resolved</Button>
+        <Button onClick={() => resolve.mutate()} disabled={resolve.isPending}>Mark resolved</Button>
       )}>
         <dl className="grid grid-cols-2 gap-3 text-sm">
           <div><dt className="text-slate-500">Status</dt><dd><Badge tone={statusTone[e.status]}>{e.status}</Badge></dd></div>
