@@ -145,8 +145,20 @@ class Api {
           : 'Cannot reach the server at $baseUrl. Check the internet or Wi-Fi connection and the address under the '
               'server button on the sign-in screen. A PC server only works on the same Wi-Fi as the phone.');
     }
-    final data = res.body.isEmpty ? null : jsonDecode(utf8.decode(res.bodyBytes));
+    // an old tunnel link answers 502/503/504 once the PC has a new one: look it up again and retry once
+    final tunnelGone = res.statusCode == 502 || res.statusCode == 503 || res.statusCode == 504;
+    if (tunnelGone && !retried && !usesCustomUrl && await findServer()) return _send(method, path, body, true);
+    dynamic data;
+    try {
+      data = res.body.isEmpty ? null : jsonDecode(utf8.decode(res.bodyBytes));
+    } on FormatException {
+      data = null; // not JSON, e.g. an error page from the tunnel
+    }
     if (res.statusCode >= 200 && res.statusCode < 300) return data;
+    if (tunnelGone) {
+      throw ApiException('The server is not answering right now (${res.statusCode}). The PC that runs it may be '
+          'off, or its public link is changing. Try again in a minute.', res.statusCode);
+    }
 
     if (res.statusCode == 401 && _token != null && !path.startsWith('/auth/login')) {
       await _saveToken(null);
