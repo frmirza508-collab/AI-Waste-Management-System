@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* dark mode follows a .dark class on <html> (set by the theme toggle) */
+@custom-variant dark (&:where(.dark, .dark *));
+
 /*
   Design tokens (planned with ui-ux-pro-max: Swiss / minimal app shell, dense data UI).
   One brand colour (blue 700) on navy and slate neutrals, sunshine yellow for the main action on dark surfaces. Status colours are used only for status.
@@ -32,7 +35,44 @@
   --color-line: #e2e8f0;     /* 1px borders */
 }
 
-html { -webkit-font-smoothing: antialiased; }
+html { -webkit-font-smoothing: antialiased; color-scheme: light; }
+html.dark { color-scheme: dark; }
+
+/*
+  Night mode. The pages use slate/white/status utilities, so instead of a dark: variant on every class the
+  palette itself is remapped: slate runs the other way, white surfaces become navy, status tints go dark.
+  Brand blue, white text on coloured buttons and the navy hero stay as they are.
+*/
+html.dark {
+  --color-canvas: #060d1f;
+  --color-ink: #e2e8f0;
+  --color-line: #1c2846;
+  --color-slate-50: #0f1a35;
+  --color-slate-100: #15213f;
+  --color-slate-200: #1f2c4d;
+  --color-slate-300: #2c3b61;
+  --color-slate-400: #6b7c9c;
+  --color-slate-500: #8d9bb5;
+  --color-slate-600: #a6b2c8;
+  --color-slate-700: #c3cddd;
+  --color-slate-800: #dbe2ec;
+  --color-slate-900: #f1f5f9;
+  --color-brand-50: #12224a;
+  --color-brand-200: #23407e;
+  --color-brand-800: #bfdbfe;
+  --color-brand-900: #dbeafe;
+  --color-red-50: #3a1218; --color-red-200: #5c1d27; --color-red-700: #fca5a5; --color-red-800: #fecaca;
+  --color-amber-50: #33240b; --color-amber-200: #5a3f12; --color-amber-700: #fcd34d; --color-amber-800: #fde68a;
+  --color-sky-50: #0c2a3d; --color-sky-700: #7dd3fc; --color-sky-800: #bae6fd;
+  --color-cyan-50: #0b2b33; --color-cyan-700: #67e8f9; --color-cyan-800: #a5f3fc;
+}
+html.dark .bg-white { background-color: #0b1530; }
+html.dark .bg-white\/95, html.dark .bg-white\/85 { background-color: rgb(11 21 48 / 0.9); }
+html.dark .text-brand-700 { color: #93c5fd; }
+html.dark .hover\:text-brand-700:hover { color: #bfdbfe; }
+html.dark .leaflet-tile { filter: invert(1) hue-rotate(185deg) brightness(.95) contrast(.9) saturate(.6); }
+html.dark .leaflet-popup-content-wrapper, html.dark .leaflet-popup-tip { background: #0b1530; color: #e2e8f0; }
+html, body, .bg-white, .bg-canvas { transition: background-color .3s ease, color .3s ease; }
 body { background: var(--color-canvas); color: var(--color-ink); font-family: var(--font-sans); }
 
 /* visible keyboard focus everywhere, never removed */

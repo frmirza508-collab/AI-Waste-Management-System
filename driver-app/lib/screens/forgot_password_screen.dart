@@ -59,7 +59,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
     return Scaffold(
-      backgroundColor: AppColors.surface,
+      backgroundColor: context.c.surface,
       appBar: AppBar(title: Text(_tokenStep ? 'Set a new password' : 'Forgot password'), shape: const Border()),
       body: SafeArea(
         child: SingleChildScrollView(
@@ -78,7 +78,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                 Container(
                   padding: const EdgeInsets.all(Gap.md),
                   decoration: BoxDecoration(
-                    color: AppColors.brandTint,
+                    color: context.c.tint,
                     border: Border.all(color: AppColors.brandLine),
                     borderRadius: BorderRadius.circular(8),
                   ),

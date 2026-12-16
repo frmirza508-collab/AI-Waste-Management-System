@@ -184,6 +184,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ])),
 
             Reveal(delay: const Duration(milliseconds: 230), child: Section(title: 'Account', children: [
+              ValueListenableBuilder<ThemeMode>(
+                valueListenable: ThemeController.instance,
+                builder: (context, mode, _) => SwitchListTile(
+                  secondary: Icon(context.isDark ? Icons.dark_mode_outlined : Icons.light_mode_outlined),
+                  title: const Text('Night mode'),
+                  subtitle: Text(mode == ThemeMode.system ? 'Following the phone' : (mode == ThemeMode.dark ? 'On' : 'Off')),
+                  value: context.isDark,
+                  onChanged: (on) => ThemeController.instance.set(on ? ThemeMode.dark : ThemeMode.light),
+                ),
+              ),
               ListTile(
                 leading: const Icon(Icons.lock_outline),
                 title: const Text('Change password'),
@@ -219,7 +229,7 @@ class _Info extends StatelessWidget {
     return ListTile(
       leading: Icon(icon),
       title: Text(label, style: Theme.of(context).textTheme.bodySmall),
-      subtitle: Text(value, style: const TextStyle(fontSize: 15, color: AppColors.ink)),
+      subtitle: Text(value, style: TextStyle(fontSize: 15, color: context.c.ink)),
     );
   }
 }
@@ -253,9 +263,9 @@ class _DutySwitch extends StatelessWidget {
           curve: Curves.easeOutCubic,
           padding: const EdgeInsets.all(Gap.lg),
           decoration: BoxDecoration(
-            color: onDuty ? AppColors.brand : AppColors.surface,
+            color: onDuty ? AppColors.brand : context.c.surface,
             borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: onDuty ? AppColors.brand : AppColors.line),
+            border: Border.all(color: onDuty ? AppColors.brand : context.c.line),
             boxShadow: onDuty
                 ? const [BoxShadow(color: Color(0x551D4ED8), blurRadius: 24, offset: Offset(0, 10))]
                 : const [],
@@ -266,13 +276,13 @@ class _DutySwitch extends StatelessWidget {
                 AnimatedDefaultTextStyle(
                   duration: dur,
                   style: TextStyle(
-                      fontSize: 20, fontWeight: FontWeight.w800, letterSpacing: -0.3, color: onDuty ? Colors.white : AppColors.ink),
+                      fontSize: 20, fontWeight: FontWeight.w800, letterSpacing: -0.3, color: onDuty ? Colors.white : context.c.ink),
                   child: Text(title),
                 ),
                 const SizedBox(height: 2),
                 AnimatedDefaultTextStyle(
                   duration: dur,
-                  style: TextStyle(fontSize: 13.5, height: 1.35, color: onDuty ? const Color(0xE6DBEAFE) : AppColors.body),
+                  style: TextStyle(fontSize: 13.5, height: 1.35, color: onDuty ? const Color(0xE6DBEAFE) : context.c.body),
                   child: Text(text),
                 ),
               ]),
@@ -285,7 +295,7 @@ class _DutySwitch extends StatelessWidget {
               height: 36,
               padding: const EdgeInsets.all(4),
               decoration: BoxDecoration(
-                color: onDuty ? const Color(0x40FFFFFF) : const Color(0xFFE2E8F0),
+                color: onDuty ? const Color(0x40FFFFFF) : context.c.line,
                 borderRadius: BorderRadius.circular(18),
               ),
               alignment: onDuty ? Alignment.centerRight : Alignment.centerLeft,
@@ -300,7 +310,7 @@ class _DutySwitch extends StatelessWidget {
                 child: saving
                     ? const Padding(padding: EdgeInsets.all(7), child: CircularProgressIndicator(strokeWidth: 2))
                     : Icon(onDuty ? Icons.local_shipping : Icons.power_settings_new,
-                        size: 16, color: onDuty ? AppColors.night : AppColors.muted),
+                        size: 16, color: onDuty ? AppColors.night : context.c.muted),
               ),
             ),
           ]),

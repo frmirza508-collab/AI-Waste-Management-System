@@ -78,7 +78,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
               key: _form,
               child: Column(children: [
                 Text('Fill in your details. The admin checks them and approves your account before you can log in.',
-                    style: TextStyle(color: AppColors.body)),
+                    style: TextStyle(color: context.c.body)),
                 const SizedBox(height: 16),
                 TextFormField(
                   controller: _name,

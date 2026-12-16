@@ -1,11 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'drive_screen.dart';
 import 'emergency_screen.dart';
 import 'profile_screen.dart';
-import 'route_screen.dart';
 import 'tasks_screen.dart';
 
-/// Bottom navigation. Home (profile + on-duty switch) is the Sprint 1 screen; the others come from later sprints.
+/// Bottom navigation. Drive (full-screen route map with the next bin) comes first, like a ride-hailing driver app.
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key, required this.onLogout});
   final Future<void> Function() onLogout;
@@ -20,23 +20,41 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final pages = [
-      ProfileScreen(onLogout: widget.onLogout),
+      DriveScreen(onOpenTasks: () => setState(() => _tab = 1)),
       const TasksScreen(),
-      const RouteScreen(),
       const EmergencyScreen(),
+      ProfileScreen(onLogout: widget.onLogout),
     ];
-    const titles = ['Home', 'My tasks', 'My route', 'Report emergency'];
+    const titles = ['Drive', 'My tasks', 'Report emergency', 'Profile'];
     return Scaffold(
-      appBar: AppBar(title: Text(titles[_tab])),
+      appBar: _tab == 0
+          ? null
+          : AppBar(title: Text(titles[_tab])), // the map runs edge to edge
       body: pages[_tab],
       bottomNavigationBar: NavigationBar(
         selectedIndex: _tab,
         onDestinationSelected: (i) => setState(() => _tab = i),
         destinations: const [
-          NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'Home'),
-          NavigationDestination(icon: Icon(Icons.checklist_outlined), selectedIcon: Icon(Icons.checklist), label: 'Tasks'),
-          NavigationDestination(icon: Icon(Icons.map_outlined), selectedIcon: Icon(Icons.map), label: 'Route'),
-          NavigationDestination(icon: Icon(Icons.report_outlined), selectedIcon: Icon(Icons.report), label: 'Emergency'),
+          NavigationDestination(
+            icon: Icon(Icons.navigation_outlined),
+            selectedIcon: Icon(Icons.navigation),
+            label: 'Drive',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.checklist_outlined),
+            selectedIcon: Icon(Icons.checklist),
+            label: 'Tasks',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.report_outlined),
+            selectedIcon: Icon(Icons.report),
+            label: 'Emergency',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.person_outline),
+            selectedIcon: Icon(Icons.person),
+            label: 'Profile',
+          ),
         ],
       ),
     );

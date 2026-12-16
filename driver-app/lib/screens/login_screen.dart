@@ -121,8 +121,8 @@ class _LoginScreenState extends State<LoginScreen> {
             offset: 60,
             child: Container(
               width: double.infinity,
-              decoration: const BoxDecoration(
-                color: AppColors.surface,
+              decoration: BoxDecoration(
+                color: context.c.surface,
                 borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
               ),
               child: SingleChildScrollView(

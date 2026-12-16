@@ -157,7 +157,7 @@ export default function Dashboard() {
             <div className="h-60">
               <ResponsiveContainer>
                 <LineChart data={days} margin={{ top: 4, right: 8, bottom: 0, left: -20 }}>
-                  <CartesianGrid stroke="#e2e8f0" vertical={false} />
+                  <CartesianGrid stroke="var(--color-line)" vertical={false} />
                   <XAxis dataKey="date" tickFormatter={(d: string) => d.slice(5)} fontSize={11} tickLine={false} axisLine={false} />
                   <YAxis allowDecimals={false} fontSize={11} tickLine={false} axisLine={false} />
                   <Tooltip />
@@ -171,7 +171,7 @@ export default function Dashboard() {
             <div className="h-60">
               <ResponsiveContainer>
                 <BarChart data={Object.entries(s.tasks_by_status).map(([k, v]) => ({ name: label(k), value: v }))} layout="vertical" margin={{ left: 16 }}>
-                  <CartesianGrid stroke="#e2e8f0" horizontal={false} />
+                  <CartesianGrid stroke="var(--color-line)" horizontal={false} />
                   <XAxis type="number" allowDecimals={false} fontSize={11} tickLine={false} axisLine={false} />
                   <YAxis type="category" dataKey="name" fontSize={12} width={80} tickLine={false} axisLine={false} />
                   <Tooltip />

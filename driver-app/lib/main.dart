@@ -8,6 +8,7 @@ import 'theme.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Api.instance.loadToken();
+  await ThemeController.instance.load();
   runApp(const DriverApp());
 }
 
@@ -30,16 +31,24 @@ class _DriverAppState extends State<DriverApp> {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Zero Touch Driver',
-      debugShowCheckedModeBanner: false,
-      theme: buildTheme(),
-      home: _loggedIn
-          ? HomeScreen(onLogout: () async {
-              await Api.instance.logout();
-              setState(() => _loggedIn = false);
-            })
-          : LoginScreen(onLoggedIn: () => setState(() => _loggedIn = true)),
+    return ValueListenableBuilder<ThemeMode>(
+      valueListenable: ThemeController.instance,
+      builder: (context, mode, _) => MaterialApp(
+        title: 'Zero Touch Driver',
+        debugShowCheckedModeBanner: false,
+        theme: buildTheme(),
+        darkTheme: buildTheme(dark: true),
+        themeMode: mode,
+        themeAnimationDuration: const Duration(milliseconds: 350),
+        home: _loggedIn
+            ? HomeScreen(
+                onLogout: () async {
+                  await Api.instance.logout();
+                  setState(() => _loggedIn = false);
+                },
+              )
+            : LoginScreen(onLoggedIn: () => setState(() => _loggedIn = true)),
+      ),
     );
   }
 }

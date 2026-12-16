@@ -1,11 +1,15 @@
 import { ArrowLeft, Eye, EyeOff, KeyRound, LogIn, Trash2 } from 'lucide-react'
-import { useState, type FormEvent, type ReactNode } from 'react'
+import { lazy, Suspense, useState, type FormEvent, type ReactNode } from 'react'
 import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 
 import { api, errorMessage } from '../api/client'
 import { useAuth } from '../auth/AuthContext'
 import { CityScene } from '../components/CityScene'
+import { ThemeToggle } from '../lib/theme'
 import { Button, Field, inputCls } from '../components/ui'
+
+// three.js is only downloaded for the login screen's 3D street
+const City3D = lazy(() => import('../components/City3D'))
 
 type Mode = 'login' | 'forgot' | 'reset'
 
@@ -27,7 +31,11 @@ export default function Login() {
   return (
     <div className="grid min-h-screen lg:grid-cols-[minmax(0,1.15fr)_minmax(0,540px)]">
       <aside className="relative hidden overflow-hidden bg-night-950 lg:block">
-        <CityScene className="absolute inset-x-0 bottom-0 h-[62%] w-full" />
+        <Suspense fallback={<CityScene className="absolute inset-x-0 bottom-0 h-[62%] w-full" />}>
+          <City3D className="absolute inset-0" />
+        </Suspense>
+        {/* keeps the headline readable over the 3D scene */}
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-2/3 bg-gradient-to-b from-night-950 via-night-950/80 to-transparent" />
         <div className="relative z-10 flex flex-col gap-10 p-12">
           <Brand dark />
           <div className="max-w-lg animate-rise">
@@ -35,7 +43,7 @@ export default function Login() {
               Bins emptied before they overflow.
             </h2>
             <p className="mt-5 max-w-md text-[15px] leading-relaxed text-brand-100/80">
-              Each dustbin's fill level is simulated from its own accumulation rate. At the threshold the system opens a
+              Fill levels come from each bin's sensor, or are simulated from its own accumulation rate. At the threshold the system opens a
               collection task, picks a driver and plans the route.
             </p>
           </div>
@@ -48,6 +56,7 @@ export default function Login() {
           <CityScene className="absolute inset-0 h-full w-full" />
           <div className="relative z-10 p-5"><Brand dark /></div>
         </div>
+        <div className="flex justify-end px-4 pt-3"><ThemeToggle className="text-slate-600 hover:bg-slate-100" /></div>
         <div className="flex flex-1 items-center justify-center px-5 py-10">
           <div key={mode} className="w-full max-w-sm animate-rise">
             {notice && <p role="status" className="mb-5 rounded-md border border-brand-200 bg-brand-50 px-3 py-2.5 text-sm text-brand-800">{notice}</p>}

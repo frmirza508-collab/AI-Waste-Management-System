@@ -117,7 +117,7 @@ class _TasksScreenState extends State<TasksScreen> {
             Pill(t.status.replaceAll('_', ' '), color: statusColor(t.status)),
           ]),
           const SizedBox(height: 6),
-          Text(bin?.location ?? '-', style: TextStyle(color: AppColors.body)),
+          Text(bin?.location ?? '-', style: TextStyle(color: context.c.body)),
           const SizedBox(height: 8),
           if (bin != null) ...[
             LinearProgressIndicator(

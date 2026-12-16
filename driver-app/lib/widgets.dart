@@ -36,7 +36,7 @@ class ErrorBanner extends StatelessWidget {
         width: double.infinity,
         padding: const EdgeInsets.all(Gap.md),
         decoration: BoxDecoration(
-          color: AppColors.dangerTint,
+          color: context.c.dangerTint,
           border: Border.all(color: const Color(0xFFFECACA)),
           borderRadius: BorderRadius.circular(8),
         ),
@@ -131,8 +131,8 @@ class BrandMark extends StatelessWidget {
       const SizedBox(width: Gap.md),
       Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text('Zero Touch',
-            style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: onDark ? Colors.white : AppColors.ink)),
-        Text('Driver app', style: TextStyle(fontSize: 12, color: onDark ? const Color(0xB3BFDBFE) : AppColors.muted)),
+            style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: onDark ? Colors.white : context.c.ink)),
+        Text('Driver app', style: TextStyle(fontSize: 12, color: onDark ? const Color(0xB3BFDBFE) : context.c.muted)),
       ]),
     ]);
   }
@@ -151,7 +151,7 @@ class Section extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.fromLTRB(Gap.xs, Gap.xl, Gap.xs, Gap.sm),
           child: Text(title!.toUpperCase(),
-              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, letterSpacing: 0.6, color: AppColors.muted)),
+              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, letterSpacing: 0.6, color: context.c.muted)),
         ),
       Card(child: Column(children: [
         for (var i = 0; i < children.length; i++) ...[
@@ -205,7 +205,7 @@ class ErrorView extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.all(24),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          const Icon(Icons.cloud_off_outlined, color: AppColors.muted, size: 40),
+          Icon(Icons.cloud_off_outlined, color: context.c.muted, size: 40),
           const SizedBox(height: 12),
           Text(message, textAlign: TextAlign.center),
           const SizedBox(height: 12),
@@ -227,9 +227,9 @@ class EmptyView extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.all(24),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Icon(icon, color: AppColors.muted, size: 40),
+          Icon(icon, color: context.c.muted, size: 40),
           const SizedBox(height: 12),
-          Text(text, textAlign: TextAlign.center, style: const TextStyle(color: AppColors.body)),
+          Text(text, textAlign: TextAlign.center, style: TextStyle(color: context.c.body)),
         ]),
       ),
     );

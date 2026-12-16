@@ -7,6 +7,7 @@ import { useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 
 import { api } from '../api/client'
+import { ThemeToggle } from '../lib/theme'
 import { useAuth } from '../auth/AuthContext'
 import { IconButton } from './ui'
 
@@ -135,6 +136,7 @@ export default function Layout() {
             <span className="hidden text-slate-500 sm:inline">AI-Based Zero Touched Management System</span>
             {current && <><span className="mx-2 hidden text-slate-300 sm:inline">/</span><span className="font-medium text-slate-900">{current.label}</span></>}
           </div>
+          <ThemeToggle className="text-slate-600 hover:bg-slate-100 hover:text-slate-900" />
           <Link
             to="/notifications"
             aria-label={unread.data ? `Notifications, ${unread.data} unread` : 'Notifications'}

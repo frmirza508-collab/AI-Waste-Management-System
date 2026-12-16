@@ -39,7 +39,7 @@ export default function Reports() {
             <div className="h-72">
               <ResponsiveContainer>
                 <BarChart data={history.data!.days}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                  <CartesianGrid strokeDasharray="3 3" stroke="var(--color-line)" />
                   <XAxis dataKey="date" tickFormatter={(d: string) => d.slice(5)} fontSize={11} />
                   <YAxis allowDecimals={false} fontSize={11} />
                   <Tooltip />
@@ -61,7 +61,7 @@ export default function Reports() {
               <div className="h-56">
                 <ResponsiveContainer>
                   <BarChart data={perf.data}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                    <CartesianGrid strokeDasharray="3 3" stroke="var(--color-line)" />
                     <XAxis dataKey="name" fontSize={11} />
                     <YAxis allowDecimals={false} fontSize={11} />
                     <Tooltip />

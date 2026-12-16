@@ -229,7 +229,7 @@ function Readings({ bin, threshold, onClose }: { bin: Dustbin; threshold: number
           <div className="h-56">
             <ResponsiveContainer>
               <LineChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: -16 }}>
-                <CartesianGrid stroke="#e2e8f0" vertical={false} />
+                <CartesianGrid stroke="var(--color-line)" vertical={false} />
                 <XAxis dataKey="time" hide />
                 <YAxis domain={[0, 100]} fontSize={11} tickLine={false} axisLine={false} unit="%" />
                 <ReferenceLine y={threshold} stroke="#b91c1c" strokeDasharray="4 4" label={{ value: `Threshold ${threshold}%`, fontSize: 11, fill: '#b91c1c', position: 'insideTopRight' }} />
