@@ -95,12 +95,22 @@ The "Start navigation in Google Maps" buttons in the driver app never need a key
 Keys stay out of git (`.env` and `local.properties` are ignored). Restrict each key to its app in Google Cloud.
 
 ## Deploy (Render)
-`render.yaml` creates the API, a free PostgreSQL database and the dashboard as a static site.
-1. Push this repo to GitHub.
-2. Render > New > Blueprint > choose the repo.
-3. Fill in the prompted values: `FIRST_ADMIN_EMAIL`, `FIRST_ADMIN_PASSWORD`,
-   `CORS_ORIGINS` (the dashboard URL) and `VITE_API_URL` (the API URL).
-4. In the driver app, set the server to the API URL.
+`render.yaml` creates the API, a free PostgreSQL database and the dashboard as a static site:
+
+| | URL |
+|---|---|
+| Admin dashboard | https://ztwm-fyp-admin.onrender.com |
+| API (driver app default in release builds) | https://ztwm-fyp-api.onrender.com |
+
+1. dashboard.render.com: sign up with GitHub.
+2. *New* > *Blueprint* > choose this repository > *Connect*.
+3. Enter the first admin: `FIRST_ADMIN_EMAIL` and a strong `FIRST_ADMIN_PASSWORD` (not the one in `.env.example`,
+   which is public). Click *Deploy Blueprint*. The first deploy takes about 10 minutes.
+4. If Render had to add a suffix to a service name, set the dashboard's `VITE_API_URL` to the API's real URL and
+   redeploy the dashboard; in the driver app, enter the API URL under the server button.
+
+The backend runs on PostgreSQL there (tested with the full test suite on PostgreSQL). Render's free database
+expires after 30 days unless it is upgraded.
 
 Free Render services sleep when idle, so the first request after a pause takes about a minute.
 
