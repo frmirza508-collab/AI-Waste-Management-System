@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show kIsWeb, kReleaseMode;
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -9,11 +9,15 @@ import 'http_client_stub.dart' if (dart.library.io) 'http_client_io.dart';
 /// Backend address, in this order:
 ///   1. set in the app (login screen > server settings), saved on the device
 ///   2. build time: flutter run --dart-define=API_URL=http://192.168.1.10:8000
-///   3. default: http://10.0.2.2:8000 (the PC as seen from the Android emulator); localhost for the web build
+///   3. default: release builds (APK / iPhone) use the online server on Render; debug builds use
+///      http://10.0.2.2:8000 (the PC as seen from the Android emulator), localhost for the web build
 const String _apiUrlFromBuild = String.fromEnvironment('API_URL');
+const String onlineApiUrl = 'https://ztwm-fyp-api.onrender.com'; // render.yaml
 final String defaultApiUrl = _apiUrlFromBuild.isNotEmpty
     ? _apiUrlFromBuild
-    : (kIsWeb ? 'http://localhost:8000' : 'http://10.0.2.2:8000');
+    : kReleaseMode
+        ? onlineApiUrl
+        : (kIsWeb ? 'http://localhost:8000' : 'http://10.0.2.2:8000');
 
 /// The address in use right now.
 String get apiUrl => Api.instance.baseUrl;

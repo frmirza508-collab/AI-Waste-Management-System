@@ -215,8 +215,9 @@ class _ServerSheetState extends State<_ServerSheet> {
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Text('Server address', style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: Gap.xs),
-          Text('The Android emulator reaches your PC at $defaultApiUrl. On a real phone use the PC\'s Wi-Fi IP, '
-              'for example http://192.168.1.10:8000.', style: Theme.of(context).textTheme.bodySmall),
+          Text('The online server is $onlineApiUrl. A server on a PC works only on the same Wi-Fi: use the PC\'s '
+              'Wi-Fi IP, for example http://192.168.1.10:8000 (the Android emulator reaches the PC at '
+              'http://10.0.2.2:8000).', style: Theme.of(context).textTheme.bodySmall),
           const SizedBox(height: Gap.lg),
           TextFormField(
             controller: _url,
