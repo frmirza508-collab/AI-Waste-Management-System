@@ -1,15 +1,18 @@
-# Render Blueprint: Dashboard > New > Blueprint > pick this repo.
-# Creates the FastAPI backend, a PostgreSQL database and the admin dashboard (static site).
+# Render Blueprint: dashboard.render.com > New > Blueprint > pick this repo. It asks only for the first admin's
+# email and password. Creates the FastAPI backend, a PostgreSQL database and the admin dashboard (static site):
+#   API        https://ztwm-fyp-api.onrender.com
+#   dashboard  https://ztwm-fyp-admin.onrender.com
+# (if Render adds a suffix to a name, change VITE_API_URL of the dashboard to the API's real URL and redeploy it)
 # No demo data: the only record created is the first admin (FIRST_ADMIN_EMAIL / FIRST_ADMIN_PASSWORD).
 databases:
-  - name: waste-db
+  - name: ztwm-fyp-db
     plan: free
     databaseName: waste_db
     user: waste_user
 
 services:
   - type: web
-    name: waste-api
+    name: ztwm-fyp-api
     runtime: python
     plan: free
     rootDir: backend
@@ -21,7 +24,7 @@ services:
         value: 3.12.8
       - key: DATABASE_URL
         fromDatabase:
-          name: waste-db
+          name: ztwm-fyp-db
           property: connectionString
       - key: SECRET_KEY
         generateValue: true
@@ -32,14 +35,14 @@ services:
       - key: FIRST_ADMIN_NAME
         value: System Admin
       - key: CORS_ORIGINS
-        sync: false # the dashboard URL, e.g. https://waste-dashboard.onrender.com
+        value: https://ztwm-fyp-admin.onrender.com # any *.onrender.com dashboard is allowed as well
       - key: DEV_RETURN_RESET_TOKEN
         value: "false"
       - key: SIMULATOR_AUTORUN
         value: "false"
 
   - type: web
-    name: waste-dashboard
+    name: ztwm-fyp-admin
     runtime: static
     rootDir: admin-dashboard
     buildCommand: npm ci && npm run build
@@ -50,4 +53,6 @@ services:
         destination: /index.html
     envVars:
       - key: VITE_API_URL
-        sync: false # the API URL, e.g. https://waste-api.onrender.com
+        value: https://ztwm-fyp-api.onrender.com
+      - key: NODE_VERSION
+        value: 22.12.0
