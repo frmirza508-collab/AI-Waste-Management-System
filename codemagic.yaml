@@ -1,7 +1,29 @@
-# Cloud build of the driver app for iPhone (Codemagic gives free macOS build minutes).
-# Builds the iOS app, signs it with your Apple Developer account and uploads it to TestFlight.
-# Steps to set up once: docs/ios.md
+# Cloud builds of the driver app for iPhone (Codemagic gives free macOS build minutes).
+#   ios-unsigned:   free, no Apple account; install the .ipa with Sideloadly (docs/ios.md). Backup for the GitHub build.
+#   ios-testflight: signs with a paid Apple Developer account and uploads to TestFlight.
 workflows:
+  ios-unsigned:
+    name: Driver app - iPhone (unsigned, for Sideloadly)
+    max_build_duration: 45
+    instance_type: mac_mini_m2
+    working_directory: driver-app
+    environment:
+      flutter: stable
+      xcode: latest
+      cocoapods: default
+    scripts:
+      - name: Packages
+        script: flutter pub get
+      - name: Build (no code signing)
+        script: flutter build ios --release --no-codesign
+      - name: Pack .ipa
+        script: |
+          mkdir -p Payload
+          cp -R build/ios/iphoneos/Runner.app Payload/
+          zip -qr ZeroTouch-Driver-iPhone.ipa Payload
+    artifacts:
+      - "**/ZeroTouch-Driver-iPhone.ipa"
+
   ios-testflight:
     name: Driver app - iOS to TestFlight
     max_build_duration: 60
