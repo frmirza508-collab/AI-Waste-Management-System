@@ -7,10 +7,11 @@ There are two ways: free (below) or paid TestFlight (further down).
 Limits of a free Apple ID: the app stops opening after **7 days** (install it again, it takes a minute),
 and one Apple ID can have at most 3 such apps on a phone. Fine for a demo and the submission.
 
-1. **Build (once per change)**: every push to `main` that changes `driver-app/` builds it by itself (or run it by
-   hand: *Actions* → **iOS app (unsigned)** → *Run workflow*). After ~15 minutes, open the finished run and download the artifact **ZeroTouch-Driver-iPhone**
-   (a zip with `ZeroTouch-Driver-unsigned.ipa` inside). GitHub's macOS runner is free within the monthly minutes
-   (a public repository has no limit).
+1. **Build (once per change)**: every push to `main` that changes `driver-app/` builds it by itself on a GitHub Mac
+   (or by hand: *Actions* → **iOS app (unsigned)** → *Run workflow*), ~15 minutes once a Mac is free. Each build is
+   published as a release, so anyone can download it **without a GitHub login**:
+   https://github.com/frmirza508-collab/AI-Waste-Management-System/releases/latest → `ZeroTouch-Driver-iPhone.ipa`.
+   GitHub's Macs are free for a public repository.
 2. **Install, on any Windows PC** (each iPhone owner can do this, or you with their phone):
    - Install **iTunes** (the version from apple.com, not the Microsoft Store one) and **Sideloadly** (sideloadly.io).
    - Connect the iPhone with a cable, unlock it, tap *Trust this computer*.
@@ -18,6 +19,8 @@ and one Apple ID can have at most 3 such apps on a phone. Fine for a demo and th
      (Use a separate free Apple ID if you prefer not to type your main one into a third-party tool.)
    - On the iPhone: *Settings → General → VPN & Device Management* → tap the Apple ID → *Trust*.
    - iOS 16+: *Settings → Privacy & Security → Developer Mode* → on, restart the phone.
+   - First start: allow *Local Network* if the server runs on a PC on the same Wi-Fi, then on the sign-in screen
+     tap the server button (top right) and enter the server address, e.g. `http://192.168.1.116:8000`.
 3. After 7 days: connect again and press *Start* in Sideloadly (data in the app is kept).
 
 ## Paid: TestFlight (Apple Developer account, $99/year)

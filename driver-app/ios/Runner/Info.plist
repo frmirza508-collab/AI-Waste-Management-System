@@ -68,6 +68,8 @@
 	</array>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Your location is shared with the admin so the nearest bins and routes can be assigned to you.</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Connects to the waste management server running on a computer on your Wi-Fi.</string>
 	<key>NSAppTransportSecurity</key>
 	<dict>
 		<!-- lets the app reach a backend on the local network (http://192.168.x.x:8000) during testing -->

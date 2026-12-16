@@ -1,5 +1,7 @@
 # Free iPhone build: GitHub's macOS runner builds the driver app WITHOUT signing (no paid Apple account).
-# Download the .ipa from the run's "Artifacts", then install it with Sideloadly and a free Apple ID (docs/ios.md).
+# Each build is published as a GitHub Release, so anyone can download it without a GitHub login:
+#   https://github.com/frmirza508-collab/AI-Waste-Management-System/releases/latest
+# Install the .ipa with Sideloadly and a free Apple ID (docs/ios.md).
 # It runs by itself when the driver app changes on main, or by hand: Actions tab -> "iOS app (unsigned)" -> Run workflow.
 name: iOS app (unsigned)
 
@@ -9,9 +11,21 @@ on:
     branches: [main]
     paths: ["driver-app/**", ".github/workflows/ios-unsigned.yml"]
 
+permissions:
+  contents: write # publish the release
+
+concurrency:
+  group: ios-build
+  cancel-in-progress: true # a newer push replaces a build that is still waiting
+
 jobs:
   build:
-    runs-on: macos-latest
+    # GitHub is often short of Apple-silicon Macs, so try an Intel Mac at the same time; the first to finish publishes
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-latest, macos-15-intel]
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
     defaults:
       run:
@@ -30,9 +44,20 @@ jobs:
         run: |
           mkdir -p Payload
           cp -R build/ios/iphoneos/Runner.app Payload/
-          zip -qr ZeroTouch-Driver-unsigned.ipa Payload
+          zip -qr ZeroTouch-Driver-iPhone.ipa Payload
       - uses: actions/upload-artifact@v4
         with:
-          name: ZeroTouch-Driver-iPhone
-          path: driver-app/ZeroTouch-Driver-unsigned.ipa
+          name: ZeroTouch-Driver-iPhone-${{ matrix.runner }}
+          path: driver-app/ZeroTouch-Driver-iPhone.ipa
           retention-days: 30
+      - name: Publish as a release (download link without login)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: iphone-build-${{ github.run_number }}
+          name: iPhone app, build ${{ github.run_number }}
+          make_latest: true
+          files: driver-app/ZeroTouch-Driver-iPhone.ipa
+          body: |
+            Unsigned iPhone build of the ZT Driver app (commit ${{ github.sha }}).
+            Install it from a Windows PC or Mac with Sideloadly and a free Apple ID; the app works for 7 days,
+            then install it again. Steps: docs/ios.md in this repository.
