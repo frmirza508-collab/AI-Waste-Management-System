@@ -28,7 +28,7 @@ export default function RoutesPage() {
     markers = [
       { id: 'start', lat: start[0], lng: start[1], color: '#0f172a', size: 22, label: 'S', popup: <strong>Start point</strong> },
       ...current.stops.map((s) => ({
-        id: s.sequence, lat: s.latitude, lng: s.longitude, color: '#047857', size: 22, label: String(s.sequence),
+        id: s.sequence, lat: s.latitude, lng: s.longitude, color: '#1d4ed8', size: 22, label: String(s.sequence),
         popup: <>Stop {s.sequence}: {s.dustbin?.code}<br />{s.dustbin?.location}</>,
       })),
     ]
@@ -69,7 +69,7 @@ export default function RoutesPage() {
           actions={current && <span className="text-sm text-slate-500">{current.total_distance_km.toFixed(2)} km round trip · {current.distance_source === 'google' ? 'Google road distance' : 'straight-line (haversine)'} · {fmtDateTime(current.created_at)}</span>}>
           {!current ? <Empty text="Select a driver with a generated route, or click Generate." /> : (
             <>
-              <AppMap height={440} markers={markers} lines={[{ points: line, color: '#0ea5e9' }]} />
+              <AppMap height={440} markers={markers} lines={[{ points: line, color: "#1d4ed8" }]} searchable />
               <div className="mt-3 flex flex-wrap items-center gap-3 text-sm text-slate-600">
                 {current.google_maps_url && (
                   <a href={current.google_maps_url} target="_blank" rel="noreferrer"

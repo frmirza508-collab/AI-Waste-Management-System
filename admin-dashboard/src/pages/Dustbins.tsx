@@ -196,11 +196,12 @@ function DustbinForm({ bin, onClose, onSaved }: { bin: Dustbin | null; onClose: 
         <Field label="Latitude"><input className={`${inputCls} num`} type="number" step="any" min="-90" max="90" value={f.latitude} onChange={set('latitude')} /></Field>
         <Field label="Longitude"><input className={`${inputCls} num`} type="number" step="any" min="-180" max="180" value={f.longitude} onChange={set('longitude')} /></Field>
         <div className="sm:col-span-2">
-          <p className="mb-1.5 text-xs text-slate-500">Or click the map to set the coordinates.</p>
+          <p className="mb-1.5 text-xs text-slate-500">Or search a place, or click the map, to set the coordinates.</p>
           <div className="overflow-hidden rounded-md border border-line">
-            <AppMap height={220} autoFit={false} onPick={(la, ln) => setF({ ...f, latitude: la.toFixed(6), longitude: ln.toFixed(6) })}
+            <AppMap height={260} autoFit={false} searchable onPick={(la, ln) => setF((cur) => ({ ...cur, latitude: la.toFixed(6), longitude: ln.toFixed(6) }))}
+              onSearchPick={(_la, _ln, name) => setF((cur) => (cur.location ? cur : { ...cur, location: name }))}
               center={lat != null && lng != null ? [lat, lng] : LAHORE}
-              markers={lat != null && lng != null ? [{ id: 'picked', lat, lng, color: '#047857', size: 18 }] : []} />
+              markers={lat != null && lng != null ? [{ id: 'picked', lat, lng, color: '#1d4ed8', size: 18 }] : []} />
           </div>
         </div>
         <div className="sm:col-span-2"><ErrorBox error={save.error} /></div>
@@ -230,7 +231,7 @@ function Readings({ bin, threshold, onClose }: { bin: Dustbin; threshold: number
                 <YAxis domain={[0, 100]} fontSize={11} tickLine={false} axisLine={false} unit="%" />
                 <ReferenceLine y={threshold} stroke="#b91c1c" strokeDasharray="4 4" label={{ value: `Threshold ${threshold}%`, fontSize: 11, fill: '#b91c1c', position: 'insideTopRight' }} />
                 <Tooltip formatter={(v) => [`${Number(v).toFixed(1)}%`, 'Fill']} />
-                <Line type="monotone" dataKey="fill_percentage" stroke="#047857" strokeWidth={2} dot={false} isAnimationActive={false} />
+                <Line type="monotone" dataKey="fill_percentage" stroke="#1d4ed8" strokeWidth={2} dot={false} isAnimationActive={false} />
               </LineChart>
             </ResponsiveContainer>
           </div>

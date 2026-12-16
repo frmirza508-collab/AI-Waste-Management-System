@@ -63,26 +63,26 @@ export default function Layout() {
 
       {/* sidebar (drawer on small screens) */}
       <aside
-        className={`fixed inset-y-0 left-0 z-40 flex w-60 flex-col bg-slate-900 text-slate-300 transition-transform duration-200 lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 ${open ? 'translate-x-0' : '-translate-x-full'}`}
+        className={`fixed inset-y-0 left-0 z-40 flex w-60 flex-col bg-night-950 text-brand-100/75 transition-transform duration-200 lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 ${open ? 'translate-x-0' : '-translate-x-full'}`}
         aria-label="Main navigation"
       >
         <div className="flex h-14 items-center justify-between border-b border-white/10 px-4">
           <Link to="/" className="flex items-center gap-2.5" onClick={() => setOpen(false)}>
-            <span className="flex size-7 items-center justify-center rounded-md bg-brand-700">
-              <Trash2 className="size-4 text-white" aria-hidden />
+            <span className="flex size-8 items-center justify-center rounded-lg bg-sun-400">
+              <Trash2 className="size-4 text-night-950" aria-hidden />
             </span>
             <span className="leading-tight">
-              <span className="block text-sm font-semibold text-white">Zero Touch</span>
-              <span className="block text-[11px] text-slate-400">Waste operations</span>
+              <span className="block font-display text-[15px] font-bold text-white">Zero Touch</span>
+              <span className="block text-[11px] text-brand-200/60">Waste operations</span>
             </span>
           </Link>
-          <IconButton icon={X} label="Close menu" onClick={() => setOpen(false)} className="text-slate-400 hover:bg-white/10 hover:text-white lg:hidden" />
+          <IconButton icon={X} label="Close menu" onClick={() => setOpen(false)} className="text-brand-200/60 hover:bg-white/10 hover:text-white lg:hidden" />
         </div>
 
         <nav className="flex-1 overflow-y-auto px-2 py-3">
           {NAV.map((g) => (
             <div key={g.group} className="mb-4">
-              <div className="px-2.5 pb-1.5 text-[11px] font-medium uppercase tracking-wider text-slate-500">{g.group}</div>
+              <div className="px-2.5 pb-1.5 text-[12px] font-medium text-brand-200/45">{g.group}</div>
               <ul className="space-y-px">
                 {g.items.map((n) => (
                   <li key={n.to}>
@@ -91,12 +91,12 @@ export default function Layout() {
                       end={n.to === '/'}
                       onClick={() => setOpen(false)}
                       className={({ isActive }) =>
-                        `group relative flex h-9 items-center gap-2.5 rounded-md px-2.5 text-[13.5px] transition-colors ${isActive ? 'bg-white/10 font-medium text-white' : 'hover:bg-white/5 hover:text-white'}`}
+                        `group relative flex h-9 items-center gap-2.5 rounded-md px-2.5 text-[13.5px] transition-colors ${isActive ? 'bg-white/[.09] font-medium text-white' : 'hover:bg-white/[.05] hover:text-white'}`}
                     >
                       {({ isActive }) => (
                         <>
-                          {isActive && <span className="absolute inset-y-1.5 left-0 w-0.5 rounded-full bg-brand-500" aria-hidden />}
-                          <n.icon className={`size-4 ${isActive ? 'text-brand-500' : 'text-slate-400 group-hover:text-slate-200'}`} aria-hidden />
+                          {isActive && <span className="absolute inset-y-1.5 left-0 w-0.5 rounded-full bg-sun-400" aria-hidden />}
+                          <n.icon className={`size-4 ${isActive ? 'text-sun-400' : 'text-brand-200/50 group-hover:text-brand-100'}`} aria-hidden />
                           <span className="flex-1">{n.label}</span>
                           {n.to === '/notifications' && !!unread.data && (
                             <span className="num rounded bg-red-600 px-1.5 text-[11px] font-medium text-white">{unread.data}</span>
@@ -117,19 +117,19 @@ export default function Layout() {
             onClick={() => setOpen(false)}
             className={({ isActive }) => `flex items-center gap-2.5 rounded-md p-2 transition-colors ${isActive ? 'bg-white/10' : 'hover:bg-white/5'}`}
           >
-            <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-slate-700 text-xs font-semibold text-white">{initials(user?.name)}</span>
+            <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-sun-400 text-xs font-semibold text-night-950">{initials(user?.name)}</span>
             <span className="min-w-0 flex-1">
               <span className="block truncate text-[13px] font-medium text-white">{user?.name}</span>
-              <span className="block truncate text-[11px] text-slate-400">{user?.email}</span>
+              <span className="block truncate text-[11px] text-brand-200/55">{user?.email}</span>
             </span>
-            <UserCog className="size-4 text-slate-400" aria-hidden />
+            <UserCog className="size-4 text-brand-200/50" aria-hidden />
           </NavLink>
         </div>
       </aside>
-      {open && <div className="fixed inset-0 z-30 bg-slate-900/50 lg:hidden" onClick={() => setOpen(false)} aria-hidden />}
+      {open && <div className="fixed inset-0 z-30 bg-night-950/60 lg:hidden" onClick={() => setOpen(false)} aria-hidden />}
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-20 flex h-14 items-center gap-3 border-b border-line bg-white px-4 md:px-6">
+        <header className="sticky top-0 z-20 flex h-14 items-center gap-3 border-b border-line bg-white/85 px-4 backdrop-blur-md md:px-6">
           <IconButton icon={Menu} label="Open menu" onClick={() => setOpen(true)} className="-ml-2 lg:hidden" />
           <div className="min-w-0 flex-1 truncate text-sm">
             <span className="hidden text-slate-500 sm:inline">AI-Based Zero Touched Management System</span>
@@ -151,7 +151,7 @@ export default function Layout() {
           </button>
         </header>
         <main id="main" className="mx-auto w-full max-w-[1400px] flex-1 p-4 md:p-6">
-          <Outlet />
+          <div key={location.pathname} className="animate-page"><Outlet /></div>
         </main>
       </div>
     </div>

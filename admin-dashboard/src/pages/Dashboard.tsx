@@ -2,11 +2,15 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   Activity, AlertTriangle, ArrowRight, CheckCircle2, Circle, ClipboardList, IdCard, Trash2, Truck, type LucideIcon,
 } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 
 import { api } from '../api/client'
 import type { Alert, CollectionHistory, Dustbin, FillLevelStatus, Summary, User } from '../api/types'
+import { useAuth } from '../auth/AuthContext'
+import { Bins3D } from '../components/Bins3D'
+import { CityScene } from '../components/CityScene'
 import { DustbinMap } from '../components/MapView'
 import {
   Badge, Button, Card, Code, EmptyState, ErrorBox, FillBar, Loading, PageHeader, SimulatedTag, StatCard, statusTone,
@@ -15,6 +19,7 @@ import { fmtAgo, label } from '../lib/format'
 
 export default function Dashboard() {
   const qc = useQueryClient()
+  const { user } = useAuth()
   const summary = useQuery({ queryKey: ['summary'], queryFn: async () => (await api.get<Summary>('/reports/summary')).data, refetchInterval: 15000 })
   const latest = useQuery({ queryKey: ['fill-latest'], queryFn: async () => (await api.get<FillLevelStatus[]>('/fill-levels/latest')).data, refetchInterval: 15000 })
   const bins = useQuery({ queryKey: ['dustbins'], queryFn: async () => (await api.get<Dustbin[]>('/dustbins')).data, refetchInterval: 15000 })
@@ -36,13 +41,32 @@ export default function Dashboard() {
 
   return (
     <>
-      <PageHeader
-        title="Dashboard"
-        subtitle="Current state of dustbins, drivers and collections. Refreshes every 15 seconds."
-        actions={s.active_dustbins > 0 && (
-          <Button variant="secondary" icon={Activity} loading={simulate.isPending} onClick={() => simulate.mutate()}>Simulate 1 hour</Button>
-        )}
-      />
+      <section className="relative mb-5 grid overflow-hidden rounded-xl bg-night-950 text-white md:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
+        <div className="relative z-10 flex flex-col justify-center gap-4 p-6 md:p-8">
+          <div>
+            <h1 className="font-display text-3xl font-bold tracking-tight md:text-[34px]">{greeting()}, {user?.name?.split(' ')[0] ?? 'admin'}</h1>
+            <p className="mt-2 max-w-md text-[15px] leading-relaxed text-brand-100/80">{headline(s, openTasks)}</p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {s.active_dustbins > 0 ? (
+              <button onClick={() => simulate.mutate()} disabled={simulate.isPending}
+                className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-md bg-sun-400 px-4 text-sm font-semibold text-night-950 transition-[background-color,transform] hover:bg-sun-300 active:scale-[.97] disabled:opacity-60">
+                <Activity className={`size-4 ${simulate.isPending ? 'animate-pulse' : ''}`} aria-hidden /> Simulate 1 hour
+              </button>
+            ) : (
+              <Link to="/dustbins" className="inline-flex h-10 items-center gap-2 rounded-md bg-sun-400 px-4 text-sm font-semibold text-night-950 hover:bg-sun-300">
+                <Trash2 className="size-4" aria-hidden /> Add the first dustbin
+              </Link>
+            )}
+            <Link to="/routes" className="inline-flex h-10 items-center gap-2 rounded-md border border-white/20 px-4 text-sm font-medium text-white hover:bg-white/10">
+              Open routes <ArrowRight className="size-4" aria-hidden />
+            </Link>
+          </div>
+          <p className="text-xs text-brand-200/60">Fill levels are simulated. Refreshes every 15 seconds.</p>
+        </div>
+        <CityScene mode="data" className="h-52 w-full md:h-full md:min-h-64"
+          bins={sorted.slice(0, 5).map((b) => ({ code: b.code, fill: b.fill_percentage, threshold: b.threshold }))} />
+      </section>
       <ErrorBox error={simulate.error} />
 
       {!setupDone && (
@@ -58,11 +82,11 @@ export default function Dashboard() {
       )}
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <StatCard label="Active dustbins" value={s.active_dustbins} hint={`${s.total_dustbins} registered`} icon={Trash2} />
-        <StatCard label="Need collection" value={s.full_dustbins} hint={`Fill at ${s.fill_threshold}% or more`} tone={s.full_dustbins ? 'red' : 'gray'} icon={AlertTriangle} />
-        <StatCard label="Available drivers" value={<>{s.available_drivers}<span className="text-base font-normal text-slate-400"> / {s.total_drivers}</span></>}
+        <StatCard label="Active dustbins" value={<CountUp to={s.active_dustbins} />} hint={`${s.total_dustbins} registered`} icon={Trash2} />
+        <StatCard label="Need collection" value={<CountUp to={s.full_dustbins} />} hint={`Fill at ${s.fill_threshold}% or more`} tone={s.full_dustbins ? 'red' : 'gray'} icon={AlertTriangle} />
+        <StatCard label="Available drivers" value={<><CountUp to={s.available_drivers} /><span className="text-base font-normal text-slate-400"> / {s.total_drivers}</span></>}
           hint={s.total_drivers ? `${s.busy_drivers} busy · ${s.unavailable_drivers} unavailable` : 'No drivers yet'} tone="green" icon={IdCard} />
-        <StatCard label="Open tasks" value={openTasks} hint={openTasks ? `${s.tasks_by_status.pending} waiting for a driver` : 'None open'} icon={ClipboardList} />
+        <StatCard label="Open tasks" value={<CountUp to={openTasks} />} hint={openTasks ? `${s.tasks_by_status.pending} waiting for a driver` : 'None open'} icon={ClipboardList} />
       </div>
 
       <div className="mt-5 grid gap-5 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
@@ -109,6 +133,13 @@ export default function Dashboard() {
         </Card>
       </div>
 
+      {sorted.length > 0 && (
+        <Card className="mt-5" title={<div className="flex items-center gap-2"><h2 className="text-sm font-semibold text-slate-900">3D fill view</h2><SimulatedTag /></div>}
+          actions={<span className="hidden text-xs text-slate-500 sm:inline">Height of the coloured block is the fill level</span>}>
+          <Bins3D bins={sorted.map((b) => ({ id: b.dustbin_id, code: b.code, location: b.location, fill: b.fill_percentage, threshold: b.threshold }))} />
+        </Card>
+      )}
+
       {binsWithCoords.length > 0 && (
         <Card className="mt-5" title="Dustbin map" actions={
           <div className="flex items-center gap-3 text-xs text-slate-600">
@@ -131,7 +162,7 @@ export default function Dashboard() {
                   <YAxis allowDecimals={false} fontSize={11} tickLine={false} axisLine={false} />
                   <Tooltip />
                   <Line type="monotone" dataKey="created" name="Created" stroke="#b45309" strokeWidth={2} dot={false} />
-                  <Line type="monotone" dataKey="completed" name="Completed" stroke="#047857" strokeWidth={2} dot={false} />
+                  <Line type="monotone" dataKey="completed" name="Completed" stroke="#1d4ed8" strokeWidth={2} dot={false} />
                 </LineChart>
               </ResponsiveContainer>
             </div>
@@ -144,7 +175,7 @@ export default function Dashboard() {
                   <XAxis type="number" allowDecimals={false} fontSize={11} tickLine={false} axisLine={false} />
                   <YAxis type="category" dataKey="name" fontSize={12} width={80} tickLine={false} axisLine={false} />
                   <Tooltip />
-                  <Bar dataKey="value" name="Tasks" fill="#047857" radius={[0, 3, 3, 0]} barSize={16} />
+                  <Bar dataKey="value" name="Tasks" fill="#1d4ed8" radius={[0, 3, 3, 0]} barSize={16} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -171,4 +202,41 @@ function SetupStep({ done, to, icon: Icon, title, text }: { done: boolean; to: s
       </Link>
     </li>
   )
+}
+
+function greeting() {
+  const h = new Date().getHours()
+  return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'
+}
+
+/** One sentence that says what needs attention, built only from the live summary. */
+function headline(s: Summary, openTasks: number) {
+  if (!s.total_dustbins) return 'No dustbins yet. Add the first one and the simulator will start filling it from its accumulation rate.'
+  const parts = [
+    s.full_dustbins ? `${s.full_dustbins} of ${s.active_dustbins} active dustbins need collection` : `All ${s.active_dustbins} active dustbins are below the ${s.fill_threshold}% threshold`,
+    openTasks ? `${openTasks} task${openTasks === 1 ? ' is' : 's are'} open` : 'no tasks are open',
+    `${s.available_drivers} driver${s.available_drivers === 1 ? '' : 's'} on duty`,
+  ]
+  return parts.join(', ') + '.'
+}
+
+/** Counts up from 0 on first render, then from the previous value when the live number changes. */
+function CountUp({ to }: { to: number }) {
+  const [n, setN] = useState(0)
+  const prev = useRef(0)
+  useEffect(() => {
+    const from = prev.current
+    prev.current = to
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { setN(to); return }
+    let raf = 0
+    const start = performance.now()
+    const step = (t: number) => {
+      const k = Math.min((t - start) / 900, 1)
+      setN(Math.round(from + (to - from) * (1 - Math.pow(1 - k, 3))))
+      if (k < 1) raf = requestAnimationFrame(step)
+    }
+    raf = requestAnimationFrame(step)
+    return () => cancelAnimationFrame(raf)
+  }, [to])
+  return <>{n}</>
 }

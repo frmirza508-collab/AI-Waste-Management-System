@@ -26,7 +26,7 @@ export function Button({ variant = 'primary', size = 'md', className = '', loadi
   const sz = size === 'sm' ? 'h-8 px-2.5 text-[13px]' : 'h-9 px-3.5 text-sm'
   return (
     <button
-      className={`inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-50 ${sz} ${variants[variant]} ${className}`}
+      className={`inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-[color,background-color,border-color,transform] duration-150 active:scale-[.97] disabled:active:scale-100 disabled:cursor-not-allowed disabled:opacity-50 ${sz} ${variants[variant]} ${className}`}
       disabled={disabled || loading}
       aria-busy={loading || undefined}
       {...props}
@@ -275,8 +275,16 @@ export function StatCard({ label, value, hint, tone = 'gray', icon: Icon }:
   const ink: Record<Tone, string> = {
     green: 'text-brand-700', yellow: 'text-amber-700', red: 'text-red-700', blue: 'text-sky-700', gray: 'text-slate-500', purple: 'text-cyan-700',
   }
+  const tilt = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType !== 'mouse') return
+    const r = e.currentTarget.getBoundingClientRect()
+    const x = (e.clientX - r.left) / r.width - 0.5
+    const y = (e.clientY - r.top) / r.height - 0.5
+    e.currentTarget.style.transform = `perspective(700px) rotateX(${(-y * 8).toFixed(2)}deg) rotateY(${(x * 10).toFixed(2)}deg) translateZ(0)`
+  }
   return (
-    <div className="rounded-lg border border-line bg-white px-4 py-3.5">
+    <div onPointerMove={tilt} onPointerLeave={(e) => (e.currentTarget.style.transform = '')}
+      className="rounded-xl border border-line bg-white px-4 py-3.5 shadow-[0_1px_0_#1d4ed80d] transition-[transform,box-shadow] duration-200 ease-out will-change-transform hover:shadow-[0_12px_28px_-12px_#1d4ed855]">
       <div className="flex items-center justify-between">
         <span className="text-[13px] font-medium text-slate-600">{label}</span>
         {Icon && <Icon className={`size-4 ${ink[tone]}`} aria-hidden />}

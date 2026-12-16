@@ -4,6 +4,7 @@ import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-route
 
 import { api, errorMessage } from '../api/client'
 import { useAuth } from '../auth/AuthContext'
+import { CityScene } from '../components/CityScene'
 import { Button, Field, inputCls } from '../components/ui'
 
 type Mode = 'login' | 'forgot' | 'reset'
@@ -24,55 +25,71 @@ export default function Login() {
   if (user) return <Navigate to="/" replace />
 
   return (
-    <div className="grid min-h-screen lg:grid-cols-[1fr_minmax(0,560px)]">
-      {/* left: plain product statement, no stats or illustrations */}
-      <aside className="hidden flex-col justify-between bg-slate-900 p-10 text-slate-300 lg:flex">
-        <div className="flex items-center gap-2.5">
-          <span className="flex size-8 items-center justify-center rounded-md bg-brand-700"><Trash2 className="size-4 text-white" aria-hidden /></span>
-          <span className="text-sm font-semibold text-white">Zero Touch</span>
+    <div className="grid min-h-screen lg:grid-cols-[minmax(0,1.15fr)_minmax(0,540px)]">
+      <aside className="relative hidden overflow-hidden bg-night-950 lg:block">
+        <CityScene className="absolute inset-x-0 bottom-0 h-[62%] w-full" />
+        <div className="relative z-10 flex flex-col gap-10 p-12">
+          <Brand dark />
+          <div className="max-w-lg animate-rise">
+            <h2 className="font-display text-5xl font-bold leading-[1.02] tracking-tight text-white">
+              Bins emptied before they overflow.
+            </h2>
+            <p className="mt-5 max-w-md text-[15px] leading-relaxed text-brand-100/80">
+              Each dustbin's fill level is simulated from its own accumulation rate. At the threshold the system opens a
+              collection task, picks a driver and plans the route.
+            </p>
+          </div>
         </div>
-        <div className="max-w-md">
-          <h2 className="text-2xl font-semibold leading-snug text-white">AI-Based Zero Touched Management System for Waste Management</h2>
-          <p className="mt-3 text-sm leading-relaxed text-slate-400">
-            Admin console for dustbins, drivers, vehicles and accounts. Fill levels are simulated from each
-            dustbin's accumulation rate; there are no physical sensors in this build.
-          </p>
-        </div>
-        <p className="text-xs text-slate-500">Final year project</p>
       </aside>
 
-      <main className="flex items-center justify-center bg-white px-5 py-10">
-        <div className="w-full max-w-sm">
-          <div className="mb-8 flex items-center gap-2.5 lg:hidden">
-            <span className="flex size-8 items-center justify-center rounded-md bg-brand-700"><Trash2 className="size-4 text-white" aria-hidden /></span>
-            <span className="text-sm font-semibold text-slate-900">Zero Touch · Admin</span>
-          </div>
-          {notice && <p role="status" className="mb-5 rounded-md border border-brand-200 bg-brand-50 px-3 py-2.5 text-sm text-brand-800">{notice}</p>}
-          {mode === 'login' && <LoginForm onForgot={() => { setNotice(''); setMode('forgot') }} />}
-          {mode === 'forgot' && (
-            <ForgotForm
-              onBack={() => setMode('login')}
-              onSent={(msg, token) => { setNotice(msg); setResetToken(token ?? ''); setMode('reset') }}
-            />
-          )}
-          {mode === 'reset' && (
-            <ResetForm
-              initialToken={resetToken}
-              onBack={() => { setNotice(''); setMode('login') }}
-              onDone={() => { setNotice('Password updated. Sign in with your new password.'); setMode('login') }}
-            />
-          )}
+      <main className="flex flex-col bg-white">
+        {/* small screens get a short strip of the same street */}
+        <div className="relative h-40 overflow-hidden bg-night-950 lg:hidden">
+          <CityScene className="absolute inset-0 h-full w-full" />
+          <div className="relative z-10 p-5"><Brand dark /></div>
         </div>
+        <div className="flex flex-1 items-center justify-center px-5 py-10">
+          <div key={mode} className="w-full max-w-sm animate-rise">
+            {notice && <p role="status" className="mb-5 rounded-md border border-brand-200 bg-brand-50 px-3 py-2.5 text-sm text-brand-800">{notice}</p>}
+            {mode === 'login' && <LoginForm onForgot={() => { setNotice(''); setMode('forgot') }} />}
+            {mode === 'forgot' && (
+              <ForgotForm
+                onBack={() => setMode('login')}
+                onSent={(msg, token) => { setNotice(msg); setResetToken(token ?? ''); setMode('reset') }}
+              />
+            )}
+            {mode === 'reset' && (
+              <ResetForm
+                initialToken={resetToken}
+                onBack={() => { setNotice(''); setMode('login') }}
+                onDone={() => { setNotice('Password updated. Sign in with your new password.'); setMode('login') }}
+              />
+            )}
+          </div>
+        </div>
+        <p className="px-5 pb-6 text-center text-xs text-slate-500">AI-Based Zero Touched Management System for Waste Management</p>
       </main>
+    </div>
+  )
+}
+
+function Brand({ dark = false }: { dark?: boolean }) {
+  return (
+    <div className="flex items-center gap-2.5">
+      <span className="flex size-9 items-center justify-center rounded-lg bg-sun-400"><Trash2 className="size-[18px] text-night-950" aria-hidden /></span>
+      <span className="leading-tight">
+        <span className={`block font-display text-[17px] font-bold ${dark ? 'text-white' : 'text-slate-900'}`}>Zero Touch</span>
+        <span className={`block text-xs ${dark ? 'text-brand-200/70' : 'text-slate-500'}`}>Admin console</span>
+      </span>
     </div>
   )
 }
 
 function Heading({ title, text }: { title: string; text: string }) {
   return (
-    <div className="mb-6">
-      <h1 className="text-xl font-semibold tracking-tight text-slate-900">{title}</h1>
-      <p className="mt-1 text-sm text-slate-600">{text}</p>
+    <div className="mb-7">
+      <h1 className="font-display text-3xl font-bold tracking-tight text-slate-900">{title}</h1>
+      <p className="mt-1.5 text-sm text-slate-600">{text}</p>
     </div>
   )
 }
@@ -121,7 +138,7 @@ function LoginForm({ onForgot }: { onForgot: () => void }) {
 
   return (
     <>
-      <Heading title="Sign in" text="Administrator accounts only." />
+      <Heading title="Welcome back" text="Sign in with your administrator account." />
       <form onSubmit={submit} className="space-y-4" noValidate={false}>
         <Field label="Email">
           <input className={inputCls} type="email" required autoComplete="username" autoFocus value={email} onChange={(e) => setEmail(e.target.value)} />
@@ -134,7 +151,7 @@ function LoginForm({ onForgot }: { onForgot: () => void }) {
           <PasswordInput id="pw" value={password} onChange={setPassword} autoComplete="current-password" />
         </div>
         {error && <FormError>{error}</FormError>}
-        <Button type="submit" className="w-full" loading={busy} icon={LogIn}>Sign in</Button>
+        <Button type="submit" className="h-11 w-full text-[15px]" loading={busy} icon={LogIn}>Sign in</Button>
       </form>
     </>
   )

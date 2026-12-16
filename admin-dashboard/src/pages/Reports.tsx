@@ -45,7 +45,7 @@ export default function Reports() {
                   <Tooltip />
                   <Legend />
                   <Bar dataKey="created" fill="#f59e0b" radius={[3, 3, 0, 0]} />
-                  <Bar dataKey="completed" fill="#047857" radius={[3, 3, 0, 0]} />
+                  <Bar dataKey="completed" fill="#1d4ed8" radius={[3, 3, 0, 0]} />
                   <Bar dataKey="cancelled" fill="#94a3b8" radius={[3, 3, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
@@ -66,7 +66,7 @@ export default function Reports() {
                     <YAxis allowDecimals={false} fontSize={11} />
                     <Tooltip />
                     <Legend />
-                    <Bar dataKey="completed" fill="#047857" />
+                    <Bar dataKey="completed" fill="#1d4ed8" />
                     <Bar dataKey="open" fill="#0ea5e9" />
                     <Bar dataKey="reassigned_away" name="reassigned away" fill="#f59e0b" />
                   </BarChart>
@@ -205,7 +205,7 @@ function ForecastModelCard() {
                   <XAxis type="number" fontSize={11} />
                   <YAxis type="category" dataKey="name" width={150} fontSize={11} />
                   <Tooltip />
-                  <Bar dataKey="value" fill="#047857" radius={[0, 3, 3, 0]} />
+                  <Bar dataKey="value" fill="#1d4ed8" radius={[0, 3, 3, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
