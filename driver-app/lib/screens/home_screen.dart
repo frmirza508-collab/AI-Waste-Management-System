@@ -5,7 +5,7 @@ import 'emergency_screen.dart';
 import 'profile_screen.dart';
 import 'tasks_screen.dart';
 
-/// Bottom navigation. Drive (full-screen route map with the next bin) comes first, like a ride-hailing driver app.
+/// Bottom navigation. Home (full-screen live map with the duty slider, or the next bin on a route) comes first.
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key, required this.onLogout});
   final Future<void> Function() onLogout;
@@ -25,7 +25,7 @@ class _HomeScreenState extends State<HomeScreen> {
       const EmergencyScreen(),
       ProfileScreen(onLogout: widget.onLogout),
     ];
-    const titles = ['Drive', 'My tasks', 'Report emergency', 'Profile'];
+    const titles = ['Home', 'My tasks', 'Report emergency', 'Profile'];
     return Scaffold(
       appBar: _tab == 0
           ? null
@@ -36,9 +36,9 @@ class _HomeScreenState extends State<HomeScreen> {
         onDestinationSelected: (i) => setState(() => _tab = i),
         destinations: const [
           NavigationDestination(
-            icon: Icon(Icons.navigation_outlined),
-            selectedIcon: Icon(Icons.navigation),
-            label: 'Drive',
+            icon: Icon(Icons.home_outlined),
+            selectedIcon: Icon(Icons.home_rounded),
+            label: 'Home',
           ),
           NavigationDestination(
             icon: Icon(Icons.checklist_outlined),
