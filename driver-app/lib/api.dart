@@ -18,9 +18,13 @@ const String onlineApiUrl = 'https://ztwm-fyp-api.onrender.com'; // render.yaml
 const String serverInfoUrl =
     'https://raw.githubusercontent.com/frmirza508-collab/AI-Waste-Management-System/main/server.json';
 
+/// The web app is served next to the API (the public link from this PC), except the copy on GitHub Pages,
+/// which keeps one fixed address for iPhones and looks the API up in server.json like the phone apps.
+bool get _webNextToApi => kIsWeb && kReleaseMode && !Uri.base.host.endsWith('github.io');
+
 String get _staticDefaultUrl {
   if (_apiUrlFromBuild.isNotEmpty) return _apiUrlFromBuild;
-  if (kIsWeb && kReleaseMode) return '${Uri.base.origin}/api'; // the web app is served next to the API
+  if (_webNextToApi) return '${Uri.base.origin}/api';
   if (kReleaseMode) return onlineApiUrl;
   return kIsWeb ? 'http://localhost:8000' : 'http://10.0.2.2:8000';
 }
@@ -54,7 +58,7 @@ class Api {
 
   /// Reads server.json on GitHub. Returns true when it gave a different address than before.
   Future<bool> findServer() async {
-    if (_apiUrlFromBuild.isNotEmpty || (kIsWeb && kReleaseMode)) return false;
+    if (_apiUrlFromBuild.isNotEmpty || _webNextToApi) return false;
     try {
       final res = await http
           .get(Uri.parse('$serverInfoUrl?t=${DateTime.now().millisecondsSinceEpoch}'))
