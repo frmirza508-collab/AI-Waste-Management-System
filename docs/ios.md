@@ -7,8 +7,8 @@ There are two ways: free (below) or paid TestFlight (further down).
 Limits of a free Apple ID: the app stops opening after **7 days** (install it again, it takes a minute),
 and one Apple ID can have at most 3 such apps on a phone. Fine for a demo and the submission.
 
-1. **Build (once per change)**: push the project to GitHub. On GitHub open *Actions* → **iOS app (unsigned)** →
-   *Run workflow*. After ~15 minutes, open the finished run and download the artifact **ZeroTouch-Driver-iPhone**
+1. **Build (once per change)**: every push to `main` that changes `driver-app/` builds it by itself (or run it by
+   hand: *Actions* → **iOS app (unsigned)** → *Run workflow*). After ~15 minutes, open the finished run and download the artifact **ZeroTouch-Driver-iPhone**
    (a zip with `ZeroTouch-Driver-unsigned.ipa` inside). GitHub's macOS runner is free within the monthly minutes
    (a public repository has no limit).
 2. **Install, on any Windows PC** (each iPhone owner can do this, or you with their phone):

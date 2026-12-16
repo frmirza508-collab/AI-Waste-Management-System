@@ -1,10 +1,13 @@
 # Free iPhone build: GitHub's macOS runner builds the driver app WITHOUT signing (no paid Apple account).
 # Download the .ipa from the run's "Artifacts", then install it with Sideloadly and a free Apple ID (docs/ios.md).
-# Run it from the Actions tab: "iOS app (unsigned)" -> Run workflow.
+# It runs by itself when the driver app changes on main, or by hand: Actions tab -> "iOS app (unsigned)" -> Run workflow.
 name: iOS app (unsigned)
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["driver-app/**", ".github/workflows/ios-unsigned.yml"]
 
 jobs:
   build:
