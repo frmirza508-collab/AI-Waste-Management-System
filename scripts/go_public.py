@@ -30,6 +30,7 @@ TUNNELS = [  # (ssh arguments, pattern of the public link it prints)
     (["-R", "80:localhost:4173", "serveo.net"], re.compile(r"https://[a-z0-9-]+\.serveousercontent\.com")),
     (["-R", "80:localhost:4173", "nokey@localhost.run"], re.compile(r"https://[a-z0-9]+\.(?:app\.)?lhr\.life")),
 ]
+PAGES = "https://frmirza508-collab.github.io/AI-Waste-Management-System/"
 # authored as the deployment owner (see README > Team)
 GIT_AUTHOR = ["-c", "user.name=Fazal Raheem", "-c", "user.email=286319749+frmirza508-collab@users.noreply.github.com"]
 
@@ -62,7 +63,10 @@ def publish(link: str) -> None:
     print("\nPublic link (it changes now and then; the app follows it by itself):")
     print("  admin dashboard  ", link)
     print("  driver web app   ", link + "/driver/")
-    print("  API              ", link + "/api\n", flush=True)
+    print("  API              ", link + "/api")
+    print("Fixed links (GitHub Pages, they follow this link by themselves):")
+    print("  admin dashboard  ", PAGES + "admin/")
+    print("  driver web app   ", PAGES + "\n", flush=True)
 
 
 def main() -> None:
