@@ -11,7 +11,7 @@ from app.core.security import hash_password
 from app.database import Base, SessionLocal, add_missing_columns, engine
 from app.models import Role, User
 from app.routers import (allocation, auth, driver_app, drivers, dustbins, emergencies, fill_levels, notifications,
-                         reports, routes, system_settings, tasks, users, vehicles)
+                         reports, routes, sensors, system_settings, tasks, users, vehicles)
 from app.services import simulator
 from app.services.system_settings import get_settings_row
 
@@ -76,7 +76,7 @@ app.add_middleware(
 
 for r in (auth, users, driver_app, drivers,  # driver_app first: /drivers/me before /drivers/{id}
           vehicles, dustbins, fill_levels, tasks, notifications, allocation, routes,
-          emergencies, reports, system_settings):
+          emergencies, reports, system_settings, sensors):
     app.include_router(r.router)
 
 

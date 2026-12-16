@@ -3,16 +3,16 @@ import { useState, type FormEvent } from 'react'
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 
 import { api } from '../api/client'
-import type { Dustbin, Reading, SystemSettings } from '../api/types'
+import { AREA_TYPES, type Dustbin, type FillForecast, type Reading, type SystemSettings } from '../api/types'
 import { AppMap, DustbinMap, LAHORE } from '../components/MapView'
 import { Badge, Button, Card, Empty, ErrorBox, Field, FillBar, inputCls, Loading, Modal, PageHeader, statusTone, Table, td } from '../components/ui'
 import { fmtDateTime } from '../lib/format'
 
 type Form = {
   code: string; location: string; latitude: string; longitude: string; capacity_litres: string
-  waste_type: string; accumulation_rate: string; fill_percentage: string
+  waste_type: string; accumulation_rate: string; fill_percentage: string; area_type: string
 }
-const emptyForm: Form = { code: '', location: '', latitude: '', longitude: '', capacity_litres: '120', waste_type: 'General waste', accumulation_rate: '2', fill_percentage: '0' }
+const emptyForm: Form = { code: '', location: '', latitude: '', longitude: '', capacity_litres: '120', waste_type: 'General waste', accumulation_rate: '2', fill_percentage: '0', area_type: 'residential' }
 const num = (v: string) => (v.trim() === '' ? null : Number(v))
 
 export default function Dustbins() {
@@ -24,6 +24,9 @@ export default function Dustbins() {
   const [editing, setEditing] = useState<Dustbin | 'new' | null>(null)
   const [fillFor, setFillFor] = useState<Dustbin | null>(null)
   const [readingsFor, setReadingsFor] = useState<Dustbin | null>(null)
+  // ML forecast: hours until each active bin reaches 80% (refreshes with the dustbin list)
+  const forecast = useQuery({ queryKey: ['dustbins', 'forecast'], queryFn: async () => (await api.get<FillForecast>('/fill-levels/forecast')).data })
+  const forecastOf = (id: number) => forecast.data?.items.find((i) => i.dustbin_id === id)
 
   const params = new URLSearchParams()
   if (search) params.set('search', search)
@@ -73,12 +76,13 @@ export default function Dustbins() {
         {bins.isLoading ? <Loading /> : bins.error ? <ErrorBox error={bins.error} /> : !bins.data?.length ? <Empty text="No dustbins found." /> : view === 'map' ? (
           <DustbinMap bins={bins.data} threshold={threshold} height={520} />
         ) : (
-          <Table head={['Code', 'Location', 'Fill level', 'Rate', 'Capacity', 'Status', '', 'Actions']}>
+          <Table head={['Code', 'Location', 'Fill level', 'Predicted full (ML)', 'Rate', 'Capacity', 'Status', '', 'Actions']}>
             {bins.data.map((b) => (
               <tr key={b.id} className="hover:bg-slate-50">
                 <td className={`${td} font-medium`}>{b.code}</td>
-                <td className={td}>{b.location}<div className="text-xs text-slate-400">{b.waste_type}</div></td>
+                <td className={td}>{b.location}<div className="text-xs text-slate-400">{b.waste_type} · {b.area_type ?? 'residential'}</div></td>
                 <td className={td}><FillBar value={b.fill_percentage} threshold={threshold} /></td>
+                <td className={td}><ForecastCell item={forecastOf(b.id)} /></td>
                 <td className={td}>{b.accumulation_rate}%/h</td>
                 <td className={td}>{b.capacity_litres} L</td>
                 <td className={td}><Badge tone={statusTone[b.status]}>{b.status}</Badge></td>
@@ -111,14 +115,14 @@ function DustbinForm({ bin, onClose, onSaved }: { bin: Dustbin | null; onClose: 
   const [f, setF] = useState<Form>(bin ? {
     code: bin.code, location: bin.location, latitude: String(bin.latitude ?? ''), longitude: String(bin.longitude ?? ''),
     capacity_litres: String(bin.capacity_litres), waste_type: bin.waste_type, accumulation_rate: String(bin.accumulation_rate),
-    fill_percentage: String(bin.fill_percentage),
+    fill_percentage: String(bin.fill_percentage), area_type: bin.area_type ?? 'residential',
   } : emptyForm)
   const set = (k: keyof Form) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value })
   const save = useMutation({
     mutationFn: async () => {
       const body = {
         location: f.location, latitude: num(f.latitude), longitude: num(f.longitude), capacity_litres: Number(f.capacity_litres),
-        waste_type: f.waste_type, accumulation_rate: Number(f.accumulation_rate),
+        waste_type: f.waste_type, accumulation_rate: Number(f.accumulation_rate), area_type: f.area_type,
       }
       if (bin) await api.patch(`/dustbins/${bin.id}`, body)
       else await api.post('/dustbins', { ...body, code: f.code, fill_percentage: Number(f.fill_percentage) })
@@ -136,7 +140,12 @@ function DustbinForm({ bin, onClose, onSaved }: { bin: Dustbin | null; onClose: 
             <option>General waste</option><option>Recyclable</option><option>Organic</option><option>Hazardous</option>
           </select>
         </Field>
-        <div className="col-span-2"><Field label="Location"><input className={inputCls} required value={f.location} onChange={set('location')} /></Field></div>
+        <Field label="Location"><input className={inputCls} required value={f.location} onChange={set('location')} /></Field>
+        <Field label="Area type" hint="Used by the fill-level forecast">
+          <select className={inputCls} value={f.area_type} onChange={set('area_type')}>
+            {AREA_TYPES.map((a) => <option key={a} value={a}>{a}</option>)}
+          </select>
+        </Field>
         <Field label="Latitude"><input className={inputCls} type="number" step="any" value={f.latitude} onChange={set('latitude')} placeholder="31.5204" /></Field>
         <Field label="Longitude"><input className={inputCls} type="number" step="any" value={f.longitude} onChange={set('longitude')} placeholder="74.3587" /></Field>
         <div className="col-span-2">
@@ -199,12 +208,18 @@ function Readings({ bin, onClose }: { bin: Dustbin; onClose: () => void }) {
             </ResponsiveContainer>
           </div>
           <div className="mt-3 max-h-60 overflow-y-auto">
-            <Table head={['Time', 'Fill', 'Source']}>
+            <Table head={['Time', 'Fill', 'Distance', 'Weight', 'Temp', 'Humidity', 'Gas', 'Battery', 'Source']}>
               {q.data!.map((r) => (
                 <tr key={r.id}>
                   <td className={td}>{fmtDateTime(r.recorded_at)}</td>
                   <td className={td}>{r.fill_percentage.toFixed(1)}%</td>
-                  <td className={td}><Badge tone={r.is_simulated ? 'blue' : 'purple'}>{r.is_simulated ? 'Simulated' : 'Manual'}</Badge></td>
+                  <td className={td}>{show(r.distance_cm, ' cm')}</td>
+                  <td className={td}>{show(r.weight_kg, ' kg')}</td>
+                  <td className={td}>{show(r.temperature_c, ' °C')}</td>
+                  <td className={td}>{show(r.humidity_pct, '%')}</td>
+                  <td className={td}>{show(r.gas_ppm, ' ppm')}</td>
+                  <td className={td}>{show(r.battery_pct, '%')}</td>
+                  <td className={td}><Badge tone={r.is_simulated ? 'blue' : 'purple'}>{r.is_simulated ? 'Simulated' : 'Manual / device'}</Badge></td>
                 </tr>
               ))}
             </Table>
@@ -213,4 +228,13 @@ function Readings({ bin, onClose }: { bin: Dustbin; onClose: () => void }) {
       )}
     </Modal>
   )
+}
+
+const show = (v: number | null, unit: string) => (v == null ? '-' : `${v}${unit}`)
+
+function ForecastCell({ item }: { item?: { predicted_hours_to_full: number; status: 'full' | 'soon' | 'later' } }) {
+  if (!item) return <span className="text-slate-400">-</span>
+  if (item.status === 'full') return <Badge tone="red">Full now</Badge>
+  const h = item.predicted_hours_to_full
+  return <Badge tone={item.status === 'soon' ? 'yellow' : 'gray'}>in ~{h < 10 ? h.toFixed(1) : Math.round(h)} h</Badge>
 }

@@ -7,7 +7,7 @@ import type { Alert } from '../api/types'
 import { Badge, Button, Card, Empty, ErrorBox, inputCls, Loading, PageHeader, statusTone } from '../components/ui'
 import { fmtDateTime } from '../lib/format'
 
-const LINK: Record<string, string> = { threshold: '/tasks', emergency: '/emergencies', reassignment: '/emergencies', system: '/' }
+const LINK: Record<string, string> = { threshold: '/tasks', emergency: '/emergencies', reassignment: '/emergencies', system: '/', registration: '/users' }
 
 export default function Notifications() {
   const qc = useQueryClient()
@@ -23,12 +23,12 @@ export default function Notifications() {
 
   return (
     <>
-      <PageHeader title="Notifications" subtitle="Threshold alerts, emergency reports and reassignments."
+      <PageHeader title="Notifications" subtitle="Threshold alerts, emergency reports, reassignments and new driver registrations."
         actions={<Button variant="secondary" onClick={() => readAll.mutate()} disabled={readAll.isPending}>Mark all as read</Button>} />
       <ErrorBox error={read.error || readAll.error} />
       <Card actions={<>
         <select className={`${inputCls} w-40`} value={type} onChange={(e) => setType(e.target.value)}>
-          <option value="">All types</option><option value="threshold">Threshold</option><option value="emergency">Emergency</option><option value="reassignment">Reassignment</option>
+          <option value="">All types</option><option value="threshold">Threshold</option><option value="emergency">Emergency</option><option value="reassignment">Reassignment</option><option value="registration">Registration</option>
         </select>
         <label className="flex items-center gap-2 text-sm text-slate-600"><input type="checkbox" checked={unreadOnly} onChange={(e) => setUnreadOnly(e.target.checked)} /> Unread only</label>
       </>} title="Inbox">

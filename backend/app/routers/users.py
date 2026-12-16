@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 from app.core.security import hash_password
 from app.database import get_db
 from app.deps import get_current_user, require_admin
-from app.models import AccountStatus, Driver, Role, User
+from app.models import AccountStatus, Availability, Driver, Role, User
 from app.schemas import (AdminCreate, AdminPasswordReset, DriverAccountCreate, Message, ProfileUpdate,
                          StatusUpdate, UserOut)
 
@@ -96,7 +96,10 @@ def set_status(user_id: int, data: StatusUpdate, db: Session = Depends(get_db),
         raise HTTPException(status.HTTP_404_NOT_FOUND, "User not found")
     if user.id == admin.id and data.status == AccountStatus.suspended:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "You cannot suspend your own account")
+    approving = user.status == AccountStatus.pending and data.status == AccountStatus.active
     user.status = data.status
+    if approving and user.driver_profile is not None:  # approved self-registered driver can now get tasks
+        user.driver_profile.availability = Availability.available
     db.commit()
     return user
 

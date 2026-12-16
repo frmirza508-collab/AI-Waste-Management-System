@@ -20,9 +20,10 @@ export default function Users() {
   if (search) params.set('search', search)
   const users = useQuery({ queryKey: ['users', params.toString()], queryFn: async () => (await api.get<User[]>(`/users?${params}`)).data })
   const setStatus = useMutation({
-    mutationFn: (u: User) => api.patch(`/users/${u.id}/status`, { status: u.status === 'active' ? 'suspended' : 'active' }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['users'] }),
+    mutationFn: ({ u, status }: { u: User; status: 'active' | 'suspended' }) => api.patch(`/users/${u.id}/status`, { status }),
+    onSuccess: () => qc.invalidateQueries(), // drivers list (availability) changes too
   })
+  const pending = users.data?.filter((u) => u.status === 'pending') ?? []
 
   return (
     <>
@@ -32,6 +33,24 @@ export default function Users() {
           <Button onClick={() => setModal('admin')}>+ Admin account</Button>
         </>} />
       <ErrorBox error={setStatus.error} />
+      {pending.length > 0 && (
+        <Card className="mb-6 border-amber-300" title={`Waiting for approval (${pending.length})`}>
+          <p className="mb-3 text-sm text-slate-600">These drivers registered themselves in the driver app. They cannot log in or get tasks until you approve them.</p>
+          <ul className="divide-y divide-slate-100">
+            {pending.map((u) => (
+              <li key={u.id} className="flex flex-wrap items-center gap-3 py-2">
+                <div className="min-w-0 flex-1">
+                  <div className="font-medium text-slate-800">{u.name}</div>
+                  <div className="text-xs text-slate-500">{u.email}{u.phone ? ` · ${u.phone}` : ''} · registered {fmtDateTime(u.created_at)}</div>
+                </div>
+                <Button size="sm" disabled={setStatus.isPending} onClick={() => setStatus.mutate({ u, status: 'active' })}>Approve</Button>
+                <Button size="sm" variant="ghost" className="text-red-600" disabled={setStatus.isPending}
+                  onClick={() => confirm(`Reject ${u.name}? The account will be suspended.`) && setStatus.mutate({ u, status: 'suspended' })}>Reject</Button>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
       <Card title="All accounts" actions={<>
         <input className={`${inputCls} w-56`} placeholder="Search name or email" value={search} onChange={(e) => setSearch(e.target.value)} />
         <select className={`${inputCls} w-32`} value={role} onChange={(e) => setRole(e.target.value)}>
@@ -50,8 +69,8 @@ export default function Users() {
                 <td className={td}>
                   <div className="flex gap-1">
                     <Button size="sm" variant={u.status === 'active' ? 'ghost' : 'secondary'} className={u.status === 'active' ? 'text-red-600' : ''}
-                      disabled={u.id === me?.id} onClick={() => setStatus.mutate(u)}>
-                      {u.status === 'active' ? 'Suspend' : 'Activate'}
+                      disabled={u.id === me?.id} onClick={() => setStatus.mutate({ u, status: u.status === 'active' ? 'suspended' : 'active' })}>
+                      {u.status === 'active' ? 'Suspend' : u.status === 'pending' ? 'Approve' : 'Activate'}
                     </Button>
                     <Button size="sm" variant="secondary" onClick={() => setResetFor(u)}>Reset password</Button>
                   </div>

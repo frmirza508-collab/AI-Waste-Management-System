@@ -9,6 +9,9 @@ from app.models import (AccountStatus, AlertType, Availability, DustbinStatus, E
                         Role, TaskPriority, TaskStatus)
 
 
+AreaType = Literal["residential", "commercial", "market", "school", "hospital", "park"]
+
+
 class ORM(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -103,6 +106,20 @@ class AdminPasswordReset(BaseModel):
         return check_password_strength(v)
 
 
+class DriverRegisterIn(BaseModel):
+    """Self-registration from the driver app. The account stays pending until an admin approves it."""
+    name: str = Field(min_length=2, max_length=100)
+    email: EmailStr
+    password: str
+    phone: str | None = Field(default=None, max_length=30)
+    license_no: str | None = Field(default=None, max_length=50)
+
+    @field_validator("password")
+    @classmethod
+    def strong(cls, v):
+        return check_password_strength(v)
+
+
 class StatusUpdate(BaseModel):
     status: AccountStatus
 
@@ -187,6 +204,7 @@ class DustbinCreate(BaseModel):
     waste_type: str = "General waste"
     accumulation_rate: float = Field(default=2.0, ge=0, le=100)
     fill_percentage: float = Field(default=0, ge=0, le=100)
+    area_type: AreaType = "residential"
 
 
 class DustbinUpdate(BaseModel):
@@ -196,6 +214,7 @@ class DustbinUpdate(BaseModel):
     capacity_litres: float | None = Field(default=None, gt=0)
     waste_type: str | None = None
     accumulation_rate: float | None = Field(default=None, ge=0, le=100)
+    area_type: AreaType | None = None
 
 
 class DustbinOut(ORM):
@@ -209,6 +228,7 @@ class DustbinOut(ORM):
     status: DustbinStatus
     fill_percentage: float
     accumulation_rate: float
+    area_type: str | None = None
     created_at: datetime
     needs_collection: bool = False  # filled in by the router using the current threshold
 
@@ -223,6 +243,65 @@ class ReadingOut(ORM):
     fill_percentage: float
     is_simulated: bool
     recorded_at: datetime
+    distance_cm: float | None = None
+    weight_kg: float | None = None
+    temperature_c: float | None = None
+    humidity_pct: float | None = None
+    gas_ppm: float | None = None
+    battery_pct: float | None = None
+
+
+class SensorReadingIn(BaseModel):
+    """Sent by a smart-bin device. Give fill_percentage, or distance_cm from the ultrasonic sensor."""
+    dustbin_code: str
+    fill_percentage: float | None = Field(default=None, ge=0, le=100)
+    distance_cm: float | None = Field(default=None, ge=0, le=500)
+    weight_kg: float | None = Field(default=None, ge=0)
+    temperature_c: float | None = Field(default=None, ge=-30, le=90)
+    humidity_pct: float | None = Field(default=None, ge=0, le=100)
+    gas_ppm: float | None = Field(default=None, ge=0)
+    battery_pct: float | None = Field(default=None, ge=0, le=100)
+
+
+class FillForecastItem(BaseModel):
+    dustbin_id: int
+    code: str
+    location: str
+    area_type: str
+    fill_percentage: float
+    fill_rate_per_hour: float
+    predicted_hours_to_full: float
+    status: Literal["full", "soon", "later"]  # soon = within 6 hours
+
+
+class FillForecastOut(BaseModel):
+    target_fill: float
+    note: str
+    items: list[FillForecastItem]
+
+
+class ForecastModelInfo(BaseModel):
+    model: str
+    target: str
+    mae_hours: float
+    rmse_hours: float
+    r2: float
+    baseline_mae_hours: float
+    within_2h: float
+    full_within_6h_precision: float
+    full_within_6h_recall: float
+    feature_importance: dict[str, float]
+    raw_readings: int
+    sensor_errors: int
+    dataset_rows: int
+    train_rows: int
+    test_rows: int
+    bins: int
+    days: int
+    split: str
+    trained_at: str
+    data: str
+    note: str
 
 
 class FillLevelStatus(BaseModel):

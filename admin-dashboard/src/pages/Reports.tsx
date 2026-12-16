@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { Bar, BarChart, CartesianGrid, Cell, Legend, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 
 import { api } from '../api/client'
-import type { CollectionHistory, DriverPerformance, EmergencyStats, ModelInfo } from '../api/types'
+import type { CollectionHistory, DriverPerformance, EmergencyStats, ForecastModelInfo, ModelInfo } from '../api/types'
 import { SyntheticNote } from '../components/Suggestions'
 import { Badge, Button, Card, ErrorBox, inputCls, Loading, PageHeader, StatCard, statusTone, Table, td } from '../components/ui'
 import { fmtDateTime, label } from '../lib/format'
@@ -162,6 +162,57 @@ export default function Reports() {
           </div>
         )}
       </Card>
+
+      <ForecastModelCard />
     </>
+  )
+}
+
+/** Second ML model: predicts hours until a bin is 80% full, trained on synthetic smart-bin sensor data. */
+function ForecastModelCard() {
+  const qc = useQueryClient()
+  const m = useQuery({ queryKey: ['forecast-model'], queryFn: async () => (await api.get<ForecastModelInfo>('/fill-levels/forecast/model')).data })
+  const retrain = useMutation({
+    mutationFn: () => api.post('/fill-levels/forecast/model/retrain'),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['forecast-model'] }); qc.invalidateQueries({ queryKey: ['dustbins'] }) },
+  })
+  const d = m.data
+  return (
+    <Card className="mt-6" title="Fill-level forecast model (Random Forest regressor, sensor data)"
+      actions={<Button variant="secondary" onClick={() => retrain.mutate()} disabled={retrain.isPending}>{retrain.isPending ? 'Retraining (up to a minute)...' : 'Regenerate data & retrain'}</Button>}>
+      <ErrorBox error={retrain.error} />
+      {m.isLoading ? <Loading /> : m.error ? <ErrorBox error={m.error} /> : d && (
+        <div className="space-y-4">
+          <SyntheticNote text={d.note} />
+          <p className="text-sm text-slate-600">
+            Predicts the <strong>{d.target}</strong> from ultrasonic fill level, fill speed, time of day, area type, bin size,
+            temperature and gas readings. Dataset: {d.raw_readings.toLocaleString()} raw sensor readings ({d.bins} bins × {d.days} days, hourly,
+            {' '}{d.sensor_errors} faulty readings removed) → {d.dataset_rows.toLocaleString()} labelled rows. Split {d.split}.
+          </p>
+          <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
+            <StatCard label="Mean abs. error" value={`${d.mae_hours.toFixed(1)} h`} tone="blue" />
+            <StatCard label="Simple rule error" value={`${d.baseline_mae_hours.toFixed(1)} h`} hint="(80 - fill) / avg speed" tone="gray" />
+            <StatCard label="R²" value={d.r2.toFixed(3)} tone="blue" />
+            <StatCard label="'Full within 6 h' precision" value={`${(d.full_within_6h_precision * 100).toFixed(0)}%`} tone="green" />
+            <StatCard label="'Full within 6 h' recall" value={`${(d.full_within_6h_recall * 100).toFixed(0)}%`} tone="green" />
+          </div>
+          <div>
+            <h4 className="mb-2 text-sm font-semibold text-slate-700">Feature importance</h4>
+            <div className="h-72">
+              <ResponsiveContainer>
+                <BarChart layout="vertical" margin={{ left: 40 }}
+                  data={Object.entries(d.feature_importance).sort((a, b) => b[1] - a[1]).map(([k, v]) => ({ name: label(k), value: v }))}>
+                  <XAxis type="number" fontSize={11} />
+                  <YAxis type="category" dataKey="name" width={150} fontSize={11} />
+                  <Tooltip />
+                  <Bar dataKey="value" fill="#10b981" radius={[0, 3, 3, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+          <p className="text-xs text-slate-500">Test set: {d.test_rows.toLocaleString()} rows · trained {fmtDateTime(d.trained_at)} · datasets in backend/ml/data/</p>
+        </div>
+      )}
+    </Card>
   )
 }

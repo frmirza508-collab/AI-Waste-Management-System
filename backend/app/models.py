@@ -20,6 +20,7 @@ class Role(str, enum.Enum):
 class AccountStatus(str, enum.Enum):
     active = "active"
     suspended = "suspended"
+    pending = "pending"  # driver registered in the app, waiting for admin approval
 
 
 class Availability(str, enum.Enum):
@@ -99,6 +100,7 @@ class Dustbin(Base):
     status: Mapped[DustbinStatus] = mapped_column(_enum(DustbinStatus), default=DustbinStatus.active)
     fill_percentage: Mapped[float] = mapped_column(Float, default=0)
     accumulation_rate: Mapped[float] = mapped_column(Float, default=2.0)  # % per simulated hour
+    area_type: Mapped[str | None] = mapped_column(String(30), default="residential")  # used by the fill forecast
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
 
@@ -112,6 +114,13 @@ class FillLevelReading(Base):
     dustbin_id: Mapped[int] = mapped_column(ForeignKey("dustbins.id"), index=True)
     fill_percentage: Mapped[float] = mapped_column(Float)
     is_simulated: Mapped[bool] = mapped_column(Boolean, default=True)
+    # extra sensor values (simulated, or sent by a real device to POST /sensors/readings)
+    distance_cm: Mapped[float | None] = mapped_column(Float)
+    weight_kg: Mapped[float | None] = mapped_column(Float)
+    temperature_c: Mapped[float | None] = mapped_column(Float)
+    humidity_pct: Mapped[float | None] = mapped_column(Float)
+    gas_ppm: Mapped[float | None] = mapped_column(Float)
+    battery_pct: Mapped[float | None] = mapped_column(Float)
     recorded_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
 
     dustbin: Mapped[Dustbin] = relationship(back_populates="readings")
@@ -179,6 +188,7 @@ class AlertType(str, enum.Enum):
     emergency = "emergency"
     reassignment = "reassignment"
     system = "system"
+    registration = "registration"  # a driver registered in the app
 
 
 class Alert(Base):

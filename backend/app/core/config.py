@@ -39,5 +39,14 @@ class Settings(BaseSettings):
     ml_model_path: str = "ml/artifacts/driver_allocation_rf.joblib"
     ml_metrics_path: str = "ml/artifacts/metrics.json"
 
+    # fill-level forecast model trained on synthetic sensor data
+    sensor_dataset_path: str = "ml/data/sensor_readings.csv"
+    forecast_dataset_path: str = "ml/data/fill_forecast_dataset.csv"
+    forecast_model_path: str = "ml/artifacts/fill_forecast_rf.joblib"
+    forecast_metrics_path: str = "ml/artifacts/fill_forecast_metrics.json"
+
+    # key that a real smart-bin device sends in the X-Sensor-Key header; empty = sensor endpoint switched off
+    sensor_api_key: str = ""
+
 
 settings = Settings()

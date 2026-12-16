@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../api.dart';
 import '../widgets.dart';
+import 'register_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key, required this.onLoggedIn});
@@ -33,6 +34,14 @@ class _LoginScreenState extends State<LoginScreen> {
       setState(() => _error = e.message);
     } finally {
       if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _openRegister() async {
+    final email = await Navigator.push<String>(context, MaterialPageRoute(builder: (_) => const RegisterScreen()));
+    if (email != null) {
+      _email.text = email;
+      setState(() => _error = null);
     }
   }
 
@@ -95,7 +104,11 @@ class _LoginScreenState extends State<LoginScreen> {
                               : const Text('Sign in'),
                         ),
                       ),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 8),
+                      TextButton(
+                        onPressed: _busy ? null : _openRegister,
+                        child: const Text('New driver? Create an account'),
+                      ),
                       Text('Forgot your password? Ask the admin to reset it.',
                           style: TextStyle(fontSize: 12, color: Colors.grey.shade600)),
                     ]),

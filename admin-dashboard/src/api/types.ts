@@ -1,11 +1,11 @@
 // Mirrors backend/app/schemas.py
 export type Role = 'admin' | 'driver'
-export type AccountStatus = 'active' | 'suspended'
+export type AccountStatus = 'active' | 'suspended' | 'pending'
 export type Availability = 'available' | 'busy' | 'unavailable'
 export type TaskStatus = 'pending' | 'assigned' | 'in_progress' | 'completed' | 'cancelled'
 export type Priority = 'low' | 'medium' | 'high'
 export type EmergencyType = 'vehicle_breakdown' | 'heavy_traffic' | 'road_blockage' | 'other'
-export type AlertType = 'threshold' | 'emergency' | 'reassignment' | 'system'
+export type AlertType = 'threshold' | 'emergency' | 'reassignment' | 'system' | 'registration'
 
 export interface User {
   id: number; name: string; email: string; phone: string | null
@@ -24,10 +24,28 @@ export interface Driver {
 export interface Dustbin {
   id: number; code: string; location: string; latitude: number | null; longitude: number | null
   capacity_litres: number; waste_type: string; status: 'active' | 'inactive'; fill_percentage: number
-  accumulation_rate: number; created_at: string; needs_collection: boolean
+  accumulation_rate: number; created_at: string; needs_collection: boolean; area_type: AreaType | null
+}
+export type AreaType = 'residential' | 'commercial' | 'market' | 'school' | 'hospital' | 'park'
+export const AREA_TYPES: AreaType[] = ['residential', 'commercial', 'market', 'school', 'hospital', 'park']
+
+export interface Reading {
+  id: number; dustbin_id: number; fill_percentage: number; is_simulated: boolean; recorded_at: string
+  distance_cm: number | null; weight_kg: number | null; temperature_c: number | null; humidity_pct: number | null
+  gas_ppm: number | null; battery_pct: number | null
 }
 
-export interface Reading { id: number; dustbin_id: number; fill_percentage: number; is_simulated: boolean; recorded_at: string }
+export interface FillForecastItem {
+  dustbin_id: number; code: string; location: string; area_type: string; fill_percentage: number
+  fill_rate_per_hour: number; predicted_hours_to_full: number; status: 'full' | 'soon' | 'later'
+}
+export interface FillForecast { target_fill: number; note: string; items: FillForecastItem[] }
+export interface ForecastModelInfo {
+  model: string; target: string; mae_hours: number; rmse_hours: number; r2: number; baseline_mae_hours: number
+  within_2h: number; full_within_6h_precision: number; full_within_6h_recall: number
+  feature_importance: Record<string, number>; raw_readings: number; sensor_errors: number; dataset_rows: number
+  train_rows: number; test_rows: number; bins: number; days: number; split: string; trained_at: string; data: string; note: string
+}
 
 export interface DustbinBrief { id: number; code: string; location: string; latitude: number | null; longitude: number | null; fill_percentage: number }
 export interface DriverBrief { id: number; code: string | null; name: string; availability: Availability }

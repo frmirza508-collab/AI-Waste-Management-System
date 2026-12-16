@@ -10,9 +10,11 @@ from app.core.config import settings
 from app.core.security import create_access_token, hash_password, verify_password
 from app.database import get_db
 from app.deps import get_current_user, get_token_payload
-from app.models import AccountStatus, PasswordResetToken, RevokedToken, User, utcnow
-from app.schemas import (ChangePasswordIn, ForgotPasswordIn, ForgotPasswordOut, LoginIn, Message,
+from app.models import (AccountStatus, AlertType, Availability, Driver, PasswordResetToken, RevokedToken, Role, User,
+                        utcnow)
+from app.schemas import (ChangePasswordIn, DriverRegisterIn, ForgotPasswordIn, ForgotPasswordOut, LoginIn, Message,
                          ResetPasswordIn, TokenOut, UserOut)
+from app.services.tasks import notify
 
 router = APIRouter(prefix="/auth", tags=["Auth"])
 
@@ -29,10 +31,33 @@ def login(data: LoginIn, db: Session = Depends(get_db)):
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Invalid email or password")
     if user.status == AccountStatus.suspended:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Account suspended")
+    if user.status == AccountStatus.pending:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Account waiting for admin approval")
     if user.role.value != data.interface:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Access denied")
     token, _ = create_access_token(user.id, user.role.value)
     return TokenOut(access_token=token, role=user.role, name=user.name)
+
+
+@router.post("/register-driver", response_model=Message, status_code=201)
+def register_driver(data: DriverRegisterIn, db: Session = Depends(get_db)):
+    """Driver app sign-up. Creates a driver profile and a PENDING account; the admin approves it in Accounts."""
+    if db.scalar(select(User).where(User.email == data.email.lower())):
+        raise HTTPException(status.HTTP_409_CONFLICT, "Email already in use")
+    user = User(name=data.name, email=data.email.lower(), phone=data.phone, role=Role.driver,
+                password_hash=hash_password(data.password), status=AccountStatus.pending)
+    db.add(user)
+    db.flush()
+    driver = Driver(name=data.name, phone=data.phone, license_no=data.license_no, user_id=user.id,
+                    availability=Availability.unavailable)  # gets no tasks before approval
+    db.add(driver)
+    db.flush()
+    driver.code = f"DRV-{driver.id:03d}"
+    notify(db, AlertType.registration, f"New driver registration: {data.name}",
+           f"{data.name} ({data.email}) registered in the driver app. Approve or reject the account in Accounts.",
+           severity="warning", driver_id=driver.id)
+    db.commit()
+    return Message(message="Registration received. You can log in after the admin approves your account.")
 
 
 @router.post("/logout", response_model=Message)

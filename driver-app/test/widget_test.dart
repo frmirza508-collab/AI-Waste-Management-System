@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:driver_app/models.dart';
 import 'package:driver_app/screens/login_screen.dart';
+import 'package:driver_app/screens/register_screen.dart';
 
 void main() {
   testWidgets('login screen shows the driver form and validates it', (tester) async {
@@ -12,6 +13,16 @@ void main() {
     await tester.pump();
     expect(find.text('Enter your email'), findsOneWidget);
     expect(find.text('Enter your password'), findsOneWidget);
+    expect(find.text('New driver? Create an account'), findsOneWidget);
+  });
+
+  testWidgets('register screen checks the password rules', (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: RegisterScreen()));
+    await tester.enterText(find.byType(TextFormField).at(4), 'weakpass');
+    await tester.tap(find.text('Register'));
+    await tester.pump();
+    expect(find.text('Enter your name'), findsOneWidget);
+    expect(find.text('Add an uppercase letter'), findsOneWidget);
   });
 
   test('route JSON from the backend is parsed', () {
