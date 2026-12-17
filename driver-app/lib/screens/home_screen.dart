@@ -1,5 +1,9 @@
+import 'dart:async';
+
+import 'package:geolocator/geolocator.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../api.dart';
 import 'drive_screen.dart';
 import 'emergency_screen.dart';
 import 'profile_screen.dart';
@@ -16,6 +20,43 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   int _tab = 0;
+  Timer? _locationTimer;
+  bool _sending = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // the admin's live map: while the driver is on duty, send the GPS position every 30 seconds
+    _locationTimer = Timer.periodic(const Duration(seconds: 30), (_) => _reportLocation());
+    Future.delayed(const Duration(seconds: 5), _reportLocation);
+  }
+
+  @override
+  void dispose() {
+    _locationTimer?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _reportLocation() async {
+    if (_sending || !Api.instance.isLoggedIn) return;
+    _sending = true;
+    try {
+      final me = await Api.instance.get('/drivers/me') as Map<String, dynamic>;
+      if (me['availability'] == 'unavailable') return; // off duty: the location is not shared
+      // only when the driver already allowed location (the Home map asks once); never prompt every 30 s
+      final permission = await Geolocator.checkPermission();
+      if (permission != LocationPermission.whileInUse && permission != LocationPermission.always) return;
+      if (!await Geolocator.isLocationServiceEnabled()) return;
+      final pos = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(accuracy: LocationAccuracy.high, timeLimit: Duration(seconds: 15)),
+      );
+      await Api.instance.put('/drivers/me/location', {'latitude': pos.latitude, 'longitude': pos.longitude});
+    } catch (_) {
+      // no signal or no server for a moment: the next tick tries again
+    } finally {
+      _sending = false;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
