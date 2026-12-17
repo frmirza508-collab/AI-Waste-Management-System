@@ -26,8 +26,9 @@ class Settings(BaseSettings):
 
     # CORS origins for the React dashboard (comma separated)
     cors_origins: str = "http://localhost:5173,http://localhost:3000"
-    # also allowed: any dashboard deployed on Render (the API uses bearer tokens, not cookies)
-    cors_origin_regex: str = r"https://[a-z0-9-]+\.onrender\.com"
+    # also allowed: the dashboard and driver web app on GitHub Pages, and any dashboard on Render
+    # (the API uses bearer tokens, not cookies)
+    cors_origin_regex: str = r"https://([a-z0-9-]+\.onrender\.com|frmirza508-collab\.github\.io)"
 
     # depot (start/end point of routes) - default is Lahore city centre
     depot_latitude: float = 31.5204

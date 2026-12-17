@@ -79,6 +79,7 @@ class Driver(Base):
     current_workload: Mapped[int] = mapped_column(Integer, default=0)
     last_latitude: Mapped[float | None] = mapped_column(Float)
     last_longitude: Mapped[float | None] = mapped_column(Float)
+    last_location_at: Mapped[datetime | None] = mapped_column(DateTime)  # when the phone last sent its GPS
     vehicle_id: Mapped[int | None] = mapped_column(ForeignKey("vehicles.id"))
     user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), unique=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)

@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.deps import get_current_driver
 from app.models import (
-    Availability, CollectionTask, Driver, Dustbin, DustbinStatus, Emergency, EmergencyStatus, TaskStatus,
+    Availability, CollectionTask, Driver, Dustbin, DustbinStatus, Emergency, EmergencyStatus, TaskStatus, utcnow,
 )
 from app.schemas import AvailabilityUpdate, DriverOut
 from app.services.system_settings import get_depot, get_threshold
@@ -95,5 +95,6 @@ def update_my_location(data: LocationIn, driver: Driver = Depends(get_current_dr
                        db: Session = Depends(get_db)):
     """GPS position from the phone; used as the start point of the next route and by the ML allocation."""
     driver.last_latitude, driver.last_longitude = data.latitude, data.longitude
+    driver.last_location_at = utcnow()
     db.commit()
     return driver

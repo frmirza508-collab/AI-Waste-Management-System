@@ -189,6 +189,7 @@ class DriverOut(ORM):
     current_workload: int
     last_latitude: float | None
     last_longitude: float | None
+    last_location_at: datetime | None = None
     vehicle_id: int | None
     user_id: int | None
     vehicle: VehicleOut | None = None

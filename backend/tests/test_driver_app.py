@@ -9,6 +9,9 @@ def test_driver_profile_location_and_availability(client, auth):
 
     r = client.put("/drivers/me/location", json={"latitude": 31.55, "longitude": 74.36}, headers=h)
     assert r.status_code == 200 and r.json()["last_latitude"] == 31.55
+    assert r.json()["last_location_at"] is not None  # the admin map shows how fresh it is
+    listed = {x["id"]: x for x in client.get("/drivers", headers=auth).json()}
+    assert listed[d["id"]]["last_longitude"] == 74.36 and listed[d["id"]]["last_location_at"]
 
     assert client.patch("/drivers/me/availability", json={"availability": "unavailable"},
                         headers=h).json()["availability"] == "unavailable"
