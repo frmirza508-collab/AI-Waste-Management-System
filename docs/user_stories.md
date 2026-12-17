@@ -4,10 +4,10 @@ AI-Based Zero Touched Management System for Waste Management. 38 stories in 11 e
 
 | Owner | Stories | Points |
 |---|---|---|
-| Fazal Raheem | 17 | 58 |
-| Minahil | 7 | 28 |
-| Eman Idrees | 7 | 23 |
-| Nofal | 7 | 22 |
+| Fazal Raheem | 9 | 32 |
+| Minahil | 9 | 34 |
+| Eman Idrees | 10 | 32 |
+| Nofal | 10 | 33 |
 | **Total** | **38** | **131** |
 
 ## E1. Accounts and access
@@ -42,7 +42,7 @@ Acceptance criteria:
 
 As a user who forgot the password, I want to request a reset and set a new password, so that I can get back into my account.
 
-Owner: Fazal Raheem · Priority: High · Story points: 3
+Owner: Nofal · Priority: High · Story points: 3
 
 Acceptance criteria:
 
@@ -78,7 +78,7 @@ Acceptance criteria:
 
 As a new driver, I want to create my account from the app, so that I do not have to wait for the admin to type my details.
 
-Owner: Fazal Raheem · Priority: Medium · Story points: 3
+Owner: Nofal · Priority: Medium · Story points: 3
 
 Acceptance criteria:
 
@@ -104,7 +104,7 @@ The fleet: driver profiles, vehicles and who is on duty.
 
 As an admin, I want to add, edit, search and remove drivers, so that the driver list matches the real team.
 
-Owner: Fazal Raheem · Priority: High · Story points: 3
+Owner: Eman Idrees · Priority: High · Story points: 3
 
 Acceptance criteria:
 
@@ -116,7 +116,7 @@ Acceptance criteria:
 
 As an admin, I want to add, edit and remove vehicles and give each one to a driver, so that I know which truck each driver uses.
 
-Owner: Fazal Raheem · Priority: High · Story points: 3
+Owner: Eman Idrees · Priority: High · Story points: 3
 
 Acceptance criteria:
 
@@ -166,7 +166,7 @@ Acceptance criteria:
 
 As an admin, I want the latest fill level of every bin with a needs-collection flag, so that I know what to empty first.
 
-Owner: Fazal Raheem · Priority: High · Story points: 3
+Owner: Minahil · Priority: High · Story points: 3
 
 Acceptance criteria:
 
@@ -177,7 +177,7 @@ Acceptance criteria:
 
 As a team member with an ESP32 fill sensor and GPS, I want the bin to register itself and send readings, so that real bins work next to simulated ones.
 
-Owner: Fazal Raheem · Priority: Medium · Story points: 5
+Owner: Nofal · Priority: Medium · Story points: 5
 
 Acceptance criteria:
 
@@ -442,7 +442,7 @@ Acceptance criteria:
 
 As an admin, I want to set the fill threshold, the simulator (on/off, speed) and the depot location, so that the system fits our city.
 
-Owner: Fazal Raheem · Priority: Medium · Story points: 3
+Owner: Eman Idrees · Priority: Medium · Story points: 3
 
 Acceptance criteria:
 
@@ -469,7 +469,7 @@ Acceptance criteria:
 
 As a developer, I want automated tests for the backend and the app, so that changes do not break sign-in, dustbins, drivers or the simulator.
 
-Owner: Fazal Raheem · Priority: High · Story points: 3
+Owner: Minahil · Priority: High · Story points: 3
 
 Acceptance criteria:
 

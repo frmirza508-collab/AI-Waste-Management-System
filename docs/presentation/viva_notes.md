@@ -94,6 +94,8 @@ feature importances (explainable), and is fast to train and run on a normal serv
 - Jira Scrum project with 11 epics and 38 user stories (131 story points), each with acceptance criteria.
 - Sprint 1 - Foundations (1 to 14 December): 22 stories, 71 points, all done, sprint closed.
 - Sprint 2 - AI and delivery (15 to 28 December): 16 stories, 60 points; 15 done, cloud deployment in progress.
+- Stories are shared evenly and each one is assigned in Jira: Fazal 9 stories (32 points), Minahil 9 (34),
+  Eman 10 (32), Nofal 10 (33). The full list per person is in docs/user_stories.md.
 - GitHub: one repository; each member commits their own area; GitHub Actions builds the iPhone app.
 - Slack: team channels with Jira and GitHub updates.
 

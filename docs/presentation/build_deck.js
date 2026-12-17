@@ -261,9 +261,10 @@ async function main() {
   // ---------- 8. team ----------
   s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Backlog" });
   s.addText("Team and ownership", { placeholder: "title" });
-  const team = [["Fazal Raheem", "Backend API, database, deployment", 17, 58, HEX.blue],
-    ["Minahil", "AI/ML, routing, emergencies, documentation", 7, 28, HEX.orange],
-    ["Eman Idrees", "Admin dashboard (React)", 7, 23, HEX.sky], ["Muhammad Nofal", "Driver app (Flutter), iPhone build", 7, 22, HEX.slate]];
+  const team = [["Fazal Raheem", "Backend API, sign-in, database, deployment", 9, 32, HEX.blue],
+    ["Minahil", "AI/ML, routing, emergencies, tests", 9, 34, HEX.orange],
+    ["Eman Idrees", "Admin dashboard, drivers, vehicles", 10, 32, HEX.sky],
+    ["Muhammad Nofal", "Driver app, sign-up, sensor bins", 10, 33, HEX.slate]];
   team.forEach(([name, role, n, p, col], i) => {
     const y = 1.45 + i * 1.32;
     card(s, 0.6, y, 7.2, 1.15, name + " card");

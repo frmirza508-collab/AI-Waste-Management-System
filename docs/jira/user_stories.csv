@@ -27,7 +27,7 @@ Acceptance criteria:
 Acceptance criteria:
 - Forgot password always answers with the same generic message, whether the email exists or not.
 - A reset token expires after 15 minutes and works once.
-- The new password must have 8+ characters with an upper-case letter, a lower-case letter and a digit.","1","High","3","zero-touch-fyp","fazal"
+- The new password must have 8+ characters with an upper-case letter, a lower-case letter and a digit.","1","High","3","zero-touch-fyp","nofal"
 "103","Story","Change my password and profile","As a signed-in user, I want to change my name, email, phone and password, so that my account details stay correct.
 
 Acceptance criteria:
@@ -44,7 +44,7 @@ Acceptance criteria:
 
 Acceptance criteria:
 - ""New driver? Create an account"" on the app's sign-in screen.
-- The new account cannot sign in until an admin activates it on the Accounts page.","1","Medium","3","zero-touch-fyp","fazal"
+- The new account cannot sign in until an admin activates it on the Accounts page.","1","Medium","3","zero-touch-fyp","nofal"
 "106","Story","Suspend, reactivate and reset accounts","As an admin, I want to suspend or reactivate accounts and reset a user's password, so that I control who can use the system.
 
 Acceptance criteria:
@@ -55,12 +55,12 @@ Acceptance criteria:
 Acceptance criteria:
 - Each driver gets a code DRV-%03d.
 - Search by name, code or phone; filter by availability.
-- A driver with open tasks cannot be deleted (409 with a clear message).","2","High","3","zero-touch-fyp","fazal"
+- A driver with open tasks cannot be deleted (409 with a clear message).","2","High","3","zero-touch-fyp","eman"
 "108","Story","Manage vehicles","As an admin, I want to add, edit and remove vehicles and give each one to a driver, so that I know which truck each driver uses.
 
 Acceptance criteria:
 - Plate number is unique.
-- Capacity is stored and used by the allocation model.","2","High","3","zero-touch-fyp","fazal"
+- Capacity is stored and used by the allocation model.","2","High","3","zero-touch-fyp","eman"
 "109","Story","Go on and off duty","As a driver, I want a big on-duty switch in the app, so that I only get tasks while I am working.
 
 Acceptance criteria:
@@ -82,13 +82,13 @@ Acceptance criteria:
 
 Acceptance criteria:
 - A bin needs collection when its fill is at or above the threshold (default 80%).
-- The response includes accumulation rate, is_simulated and the threshold in use.","3","High","3","zero-touch-fyp","fazal"
+- The response includes accumulation rate, is_simulated and the threshold in use.","3","High","3","zero-touch-fyp","minahil"
 "113","Story","Register real sensor bins","As a team member with an ESP32 fill sensor and GPS, I want the bin to register itself and send readings, so that real bins work next to simulated ones.
 
 Acceptance criteria:
 - POST /sensors/register (or a reading with device_id and lat/lng) creates BIN-%03d with the device id.
 - The bin's position follows the GPS when it moves more than 20 m.
-- The simulator skips sensor bins and the dashboard marks them ""Sensor"".","3","Medium","5","zero-touch-fyp","fazal"
+- The simulator skips sensor bins and the dashboard marks them ""Sensor"".","3","Medium","5","zero-touch-fyp","nofal"
 "114","Story","Forecast when a bin will be full","As an admin, I want a forecast of when each bin will reach the threshold, so that I can plan collections ahead.
 
 Acceptance criteria:
@@ -198,7 +198,7 @@ Acceptance criteria:
 
 Acceptance criteria:
 - Settings are stored in the database and used by tasks, simulator and routes.
-- Defaults come from .env until the admin changes them.","10","Medium","3","zero-touch-fyp","fazal"
+- Defaults come from .env until the admin changes them.","10","Medium","3","zero-touch-fyp","eman"
 "135","Story","Give the team a public link without paid hosting","As the team, we want the system reachable from anywhere without a card, so that drivers, admins and examiners can use it.
 
 Acceptance criteria:
@@ -209,7 +209,7 @@ Acceptance criteria:
 
 Acceptance criteria:
 - pytest with in-memory SQLite (StaticPool) overriding get_db; also run against PostgreSQL.
-- flutter analyze is clean and flutter test passes.","11","High","3","zero-touch-fyp","fazal"
+- flutter analyze is clean and flutter test passes.","11","High","3","zero-touch-fyp","minahil"
 "137","Story","Project documentation","As an examiner or new team member, I want setup, API, data model and ML documentation, so that I can understand and run the project.
 
 Acceptance criteria:
