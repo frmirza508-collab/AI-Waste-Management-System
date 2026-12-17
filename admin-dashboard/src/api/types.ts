@@ -18,6 +18,7 @@ export interface Driver {
   id: number; code: string | null; name: string; phone: string | null; license_no: string | null
   joining_date: string | null; availability: Availability; completion_rate: number; current_workload: number
   last_latitude: number | null; last_longitude: number | null; vehicle_id: number | null; user_id: number | null
+  last_location_at?: string | null // when the driver app last sent its GPS position
   vehicle: Vehicle | null
 }
 

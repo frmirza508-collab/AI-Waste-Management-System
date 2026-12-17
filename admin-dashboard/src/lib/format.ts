@@ -1,5 +1,5 @@
 // The backend stores naive UTC datetimes (no "Z"), so add it before parsing.
-function toDate(iso: string): Date {
+export function toDate(iso: string): Date {
   return new Date(/[zZ]|[+-]\d\d:\d\d$/.test(iso) ? iso : `${iso}Z`)
 }
 

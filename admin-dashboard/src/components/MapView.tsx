@@ -10,7 +10,8 @@ import { Loader2, MapPin, Search } from 'lucide-react'
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { CircleMarker, MapContainer, Polyline, Popup, TileLayer, Tooltip, useMap, useMapEvents } from 'react-leaflet'
 
-import type { Dustbin } from '../api/types'
+import type { Driver, Dustbin } from '../api/types'
+import { fmtAgo, label, toDate } from '../lib/format'
 
 export const GOOGLE_MAPS_KEY: string = import.meta.env.VITE_GOOGLE_MAPS_API_KEY ?? ''
 export const MAP_PROVIDER = GOOGLE_MAPS_KEY ? 'Google Maps' : 'OpenStreetMap'
@@ -336,10 +337,14 @@ export function fillColor(fill: number, threshold: number) {
 }
 
 export function DustbinMap({ bins, threshold, height }: { bins: Dustbin[]; threshold: number; height?: number }) {
-  const markers: MapMarker[] = bins
+  return <AppMap markers={binMarkers(bins, threshold)} height={height} searchable />
+}
+
+function binMarkers(bins: Dustbin[], threshold: number): MapMarker[] {
+  return bins
     .filter((b) => b.latitude != null && b.longitude != null)
     .map((b) => ({
-      id: b.id,
+      id: `bin-${b.id}`,
       lat: b.latitude!,
       lng: b.longitude!,
       size: b.needs_collection ? 22 : 16,
@@ -353,5 +358,45 @@ export function DustbinMap({ bins, threshold, height }: { bins: Dustbin[]; thres
         </>
       ),
     }))
-  return <AppMap markers={markers} height={height} searchable />
+}
+
+// ---------------- live map: dustbins and drivers together (dashboard) ----------------
+/** A driver's position counts as live when the app sent it in the last 10 minutes. */
+export const LIVE_MINUTES = 10
+export const DRIVER_LIVE = '#eab308'
+export const DRIVER_STALE = '#94a3b8'
+
+export function driverIsLive(d: Driver): boolean {
+  return !!d.last_location_at && Date.now() - toDate(d.last_location_at).getTime() < LIVE_MINUTES * 60_000
+}
+
+function initials(name: string) {
+  return name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join('')
+}
+
+export function LiveMap({ bins, drivers, threshold, height }:
+  { bins: Dustbin[]; drivers: Driver[]; threshold: number; height?: number }) {
+  const driverMarkers: MapMarker[] = drivers
+    .filter((d) => d.last_latitude != null && d.last_longitude != null)
+    .map((d) => {
+      const live = driverIsLive(d)
+      return {
+        id: `driver-${d.id}`,
+        lat: d.last_latitude!,
+        lng: d.last_longitude!,
+        size: 28,
+        color: live ? DRIVER_LIVE : DRIVER_STALE,
+        label: initials(d.name),
+        popup: (
+          <>
+            <strong>{d.name}</strong>{d.code ? ` (${d.code})` : ''}<br />
+            {label(d.availability)}{d.vehicle ? ` · ${d.vehicle.plate_number}` : ''}<br />
+            {d.last_location_at ? `Location ${fmtAgo(d.last_location_at)}${live ? '' : ' (not live)'}` : 'Location time unknown'}<br />
+            {d.phone && <>{d.phone}<br /></>}
+            <a href={googleMapsPlaceUrl(d.last_latitude!, d.last_longitude!)} target="_blank" rel="noreferrer">Open in Google Maps</a>
+          </>
+        ),
+      }
+    })
+  return <AppMap markers={[...binMarkers(bins, threshold), ...driverMarkers]} height={height} searchable />
 }

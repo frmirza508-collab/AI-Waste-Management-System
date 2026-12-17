@@ -7,11 +7,11 @@ import { Link } from 'react-router-dom'
 import { Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 
 import { api } from '../api/client'
-import type { Alert, CollectionHistory, Dustbin, FillLevelStatus, Summary, User } from '../api/types'
+import type { Alert, CollectionHistory, Driver, Dustbin, FillLevelStatus, Summary, User } from '../api/types'
 import { useAuth } from '../auth/AuthContext'
 import { Bins3D } from '../components/Bins3D'
 import { CityScene } from '../components/CityScene'
-import { DustbinMap } from '../components/MapView'
+import { driverIsLive, LiveMap, MAP_PROVIDER } from '../components/MapView'
 import {
   Badge, Button, Card, Code, EmptyState, ErrorBox, FillBar, Loading, PageHeader, SimulatedTag, StatCard, statusTone,
 } from '../components/ui'
@@ -24,6 +24,8 @@ export default function Dashboard() {
   const latest = useQuery({ queryKey: ['fill-latest'], queryFn: async () => (await api.get<FillLevelStatus[]>('/fill-levels/latest')).data, refetchInterval: 15000 })
   const bins = useQuery({ queryKey: ['dustbins'], queryFn: async () => (await api.get<Dustbin[]>('/dustbins')).data, refetchInterval: 15000 })
   const drivers = useQuery({ queryKey: ['users', 'driver'], queryFn: async () => (await api.get<User[]>('/users?role=driver')).data })
+  // driver profiles with the last GPS position their app sent (every 30 s while on duty)
+  const fleet = useQuery({ queryKey: ['drivers', 'live'], queryFn: async () => (await api.get<Driver[]>('/drivers')).data, refetchInterval: 15000 })
   const history = useQuery({ queryKey: ['history', 14], queryFn: async () => (await api.get<CollectionHistory>('/reports/collection-history?days=14')).data })
   const alerts = useQuery({ queryKey: ['notifications', 'recent'], queryFn: async () => (await api.get<Alert[]>('/notifications?limit=6')).data, refetchInterval: 15000 })
 
@@ -38,6 +40,10 @@ export default function Dashboard() {
   const days = history.data?.days ?? []
   const hasHistory = days.some((d) => d.created || d.completed)
   const binsWithCoords = bins.data?.filter((b) => b.latitude != null && b.longitude != null) ?? []
+  const fleetList = fleet.data ?? []
+  const located = fleetList.filter((d) => d.last_latitude != null && d.last_longitude != null)
+  const liveCount = located.filter(driverIsLive).length
+  const notSharing = fleetList.filter((d) => d.last_latitude == null || d.last_longitude == null)
 
   return (
     <>
@@ -140,14 +146,23 @@ export default function Dashboard() {
         </Card>
       )}
 
-      {binsWithCoords.length > 0 && (
-        <Card className="mt-5" title="Dustbin map" actions={
-          <div className="flex items-center gap-3 text-xs text-slate-600">
-            <Legend color="bg-brand-600" text="Below 75% of threshold" />
+      {(binsWithCoords.length > 0 || fleetList.length > 0) && (
+        <Card className="mt-5" title="Live map: dustbins and drivers" actions={
+          <div className="flex flex-wrap items-center gap-3 text-xs text-slate-600">
+            <Legend color="bg-brand-600" text="Bin below 75% of threshold" />
             <Legend color="bg-amber-500" text="Filling" />
             <Legend color="bg-red-600" text="Needs collection" />
+            <Legend color="bg-yellow-500" text="Driver (live)" />
+            <Legend color="bg-slate-400" text="Driver (no update for 10+ min)" />
           </div>}>
-          <DustbinMap bins={bins.data!} threshold={s.fill_threshold} />
+          <LiveMap bins={bins.data ?? []} drivers={located} threshold={s.fill_threshold} />
+          <p className="mt-3 text-xs text-slate-500">
+            {located.length === 0
+              ? 'No driver has shared a location yet. The driver app sends it every 30 seconds while the driver is on duty.'
+              : `${liveCount} of ${located.length} drivers on the map sent their location in the last 10 minutes. Refreshes every 15 seconds.`}
+            {notSharing.length > 0 && ` Not sharing a location yet: ${notSharing.map((d) => d.name).join(', ')}.`}
+            {` Map: ${MAP_PROVIDER}.`}
+          </p>
         </Card>
       )}
 
